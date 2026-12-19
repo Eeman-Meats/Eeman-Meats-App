@@ -39,6 +39,35 @@ class ApiProduct {
       );
 }
 
+class ApiOffalActivity {
+  const ApiOffalActivity({required this.orderCount, required this.unitsSold, required this.recentUnits});
+  final int orderCount;
+  final int unitsSold;
+  final int recentUnits;
+  factory ApiOffalActivity.fromJson(Map<String, dynamic> json) => ApiOffalActivity(orderCount: (json['orderCount'] as num?)?.toInt() ?? 0, unitsSold: (json['unitsSold'] as num?)?.toInt() ?? 0, recentUnits: (json['recentUnits'] as num?)?.toInt() ?? 0);
+}
+
+class ApiOffalItem {
+  const ApiOffalItem({required this.id, required this.name, required this.pricePaise, required this.unitLabel, required this.status, required this.remaining, required this.activity, this.imageUrl});
+  final String id, name, unitLabel, status;
+  final int pricePaise;
+  final int? remaining;
+  final String? imageUrl;
+  final ApiOffalActivity activity;
+  factory ApiOffalItem.fromJson(Map<String, dynamic> json) => ApiOffalItem(id: json['id'] as String, name: json['name'] as String, pricePaise: (json['pricePaise'] as num).toInt(), unitLabel: json['unitLabel'] as String, status: json['status'] as String, remaining: (json['remaining'] as num?)?.toInt(), imageUrl: json['imageUrl'] as String?, activity: ApiOffalActivity.fromJson(json['activity'] as Map<String, dynamic>? ?? const {}));
+}
+
+class ApiOffalOverview {
+  const ApiOffalOverview({required this.serverNow, required this.open, required this.opensAt, required this.closesAt, required this.products, this.mostOrderedProductId, this.fastestSellingProductId});
+  final DateTime serverNow;
+  final bool open;
+  final DateTime opensAt;
+  final DateTime? closesAt;
+  final List<ApiOffalItem> products;
+  final String? mostOrderedProductId, fastestSellingProductId;
+  factory ApiOffalOverview.fromJson(Map<String, dynamic> json) => ApiOffalOverview(serverNow: DateTime.parse(json['serverNow'] as String), open: json['open'] as bool, opensAt: DateTime.parse(json['opensAt'] as String), closesAt: json['closesAt'] == null ? null : DateTime.parse(json['closesAt'] as String), products: ((json['products'] as List<dynamic>?) ?? const []).map((item) => ApiOffalItem.fromJson(item as Map<String, dynamic>)).toList(), mostOrderedProductId: json['mostOrderedProductId'] as String?, fastestSellingProductId: json['fastestSellingProductId'] as String?);
+}
+
 class EemanApiClient {
   EemanApiClient({http.Client? client, String? baseUrl}) : _client = client ?? http.Client(), baseUrl = baseUrl ?? const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.hextorq.tech/eeman-meats/api/v1');
   final http.Client _client;
@@ -86,6 +115,11 @@ class EemanApiClient {
   Future<List<ApiProduct>> products() async {
     final payload = await _request('GET', '/products');
     return ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiProduct.fromJson(item as Map<String, dynamic>)).toList();
+  }
+
+  Future<ApiOffalOverview> offalOverview() async {
+    final payload = await _request('GET', '/offal/overview');
+    return ApiOffalOverview.fromJson(payload['data'] as Map<String, dynamic>);
   }
 
   void dispose() => _client.close();

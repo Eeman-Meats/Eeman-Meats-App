@@ -7,6 +7,7 @@ import '../../core/icons.dart';
 import '../../core/produce.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
+import '../../data/api_client.dart';
 import '../../data/catalog.dart';
 import '../../data/models.dart';
 import '../../data/order_rules.dart';
@@ -24,12 +25,16 @@ class _OffalCarouselState extends State<OffalCarousel> {
   final _pages = PageController(keepPage: false);
   Timer? _clock;
   Timer? _advance;
+  Timer? _refreshTimer;
   int _page = 0;
   bool? _wasOpen;
+  ApiOffalOverview? _overview;
+  bool _refreshing = false;
 
   @override
   void initState() {
     super.initState();
+    _refreshOverview();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -40,12 +45,27 @@ class _OffalCarouselState extends State<OffalCarousel> {
         _pages.animateToPage((_page + 1) % count, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
       }
     });
+    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _refreshOverview());
+  }
+
+  Future<void> _refreshOverview() async {
+    if (!mounted || !AppScope.read(context).authenticated || _refreshing) return;
+    _refreshing = true;
+    try {
+      final overview = await AppScope.read(context).api.offalOverview();
+      if (mounted) setState(() => _overview = overview);
+    } catch (_) {
+      // Keep the local presentation if the API is temporarily unavailable.
+    } finally {
+      _refreshing = false;
+    }
   }
 
   @override
   void dispose() {
     _clock?.cancel();
     _advance?.cancel();
+    _refreshTimer?.cancel();
     _pages.dispose();
     super.dispose();
   }
@@ -101,15 +121,16 @@ class _OffalCarouselState extends State<OffalCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final instant = AppScope.of(context).now;
-    final open = OrderRules.offalOpen(instant);
+    final instant = _overview?.serverNow ?? AppScope.of(context).now;
+    final open = _overview?.open ?? OrderRules.offalOpen(instant);
     final products = Catalog.inCategory(Category.offal);
+    final liveProducts = _overview?.products ?? const <ApiOffalItem>[];
     if (_wasOpen != open) {
       _wasOpen = open;
       _page = 0;
     }
     final countdown = _countdown(instant, open);
-    if (!open || products.isEmpty) {
+    if (!open || products.isEmpty || (_overview != null && liveProducts.isEmpty)) {
       final beforeOpening = OrderRules.indiaTime(instant).hour < 6;
       return _SaleCard(
         title: 'Offal orders\nare closed',
@@ -128,15 +149,16 @@ class _OffalCarouselState extends State<OffalCarousel> {
           child: PageView.builder(
             key: const ValueKey('offal-open-pages'),
             controller: _pages,
-            itemCount: products.length,
+            itemCount: _overview == null ? products.length : liveProducts.length,
             onPageChanged: (page) => setState(() => _page = page),
             itemBuilder: (context, i) {
-              final product = products[i];
+              final live = _overview == null ? null : liveProducts[i];
+              final product = live == null ? products[i] : products.firstWhere((p) => p.name.toLowerCase() == live.name.toLowerCase(), orElse: () => products.first);
               final tag = 'offal-sale-${product.id}';
               return _SaleCard(
                 title: product.name,
                 eyebrow: 'OFFAL TODAY',
-                detail: 'Stock unavailable - delivery 10 AM-12 PM',
+                detail: live == null ? 'Stock unavailable - delivery 10 AM-12 PM' : _stockDetail(live),
                 timerLabel: 'Closes in $countdown',
                 action: 'View product',
                 art: Hero(tag: tag, child: ProduceArt(product.art, size: 112)),
@@ -146,9 +168,17 @@ class _OffalCarouselState extends State<OffalCarousel> {
           ),
         ),
         const SizedBox(height: 10),
-        PageDots(count: products.length, index: _page.clamp(0, products.length - 1)),
+        PageDots(count: _overview == null ? products.length : liveProducts.length, index: _page.clamp(0, (_overview == null ? products.length : liveProducts.length) - 1)),
       ],
     );
+  }
+
+  String _stockDetail(ApiOffalItem item) {
+    if (item.status == 'UNAVAILABLE') return 'Stock not set yet';
+    if (item.status == 'SOLD_OUT') return 'Sold out for today';
+    final pieces = item.remaining == 1 ? '1 piece left' : '${item.remaining} pieces left';
+    final activity = item.activity.recentUnits > 0 ? ' · Selling now' : '';
+    return '$pieces · Delivery 10 AM-12 PM$activity';
   }
 }
 
