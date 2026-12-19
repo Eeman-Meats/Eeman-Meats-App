@@ -60,6 +60,7 @@ class AppState extends ChangeNotifier {
   AppState({DateTime Function()? clock, EemanApiClient? apiClient}) : _clock = clock ?? DateTime.now, api = apiClient ?? EemanApiClient();
   final DateTime Function() _clock;
   final EemanApiClient api;
+  final Map<String, String> _apiProductIds = {};
   bool authenticated = false;
   String? authError;
   DateTime get now => _clock();
@@ -94,6 +95,7 @@ class AppState extends ChangeNotifier {
       name = session.name;
       phone = session.phone ?? phoneNumber.trim();
       await _loadApiAddresses();
+      await _loadApiProducts();
       notifyListeners();
       return true;
     } on ApiException catch (error) {
@@ -117,10 +119,22 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> _loadApiProducts() async {
+    try {
+      final remote = await api.products();
+      _apiProductIds
+        ..clear()
+        ..addEntries(remote.map((product) => MapEntry(product.name.trim().toLowerCase(), product.id)));
+    } on ApiException {
+      // Keep local catalogue IDs until the API catalogue is available.
+    }
+  }
+
   Future<bool> submitCodOrder({String? note}) async {
     authError = null;
     try {
-      final result = await api.createCodOrder(addressId: currentAddress.id, items: [for (final item in cartItems) {'productId': item.key.id, 'quantity': item.value}], note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
+      final items = [for (final item in cartItems) {'productId': _apiProductIds[item.key.name.trim().toLowerCase()] ?? item.key.id, 'quantity': item.value}];
+      final result = await api.createCodOrder(addressId: currentAddress.id, items: items, note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
       final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.packing, when: deliveryLabel);
       lastOrder = order;
       orders.insert(0, order);
