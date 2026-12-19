@@ -187,6 +187,11 @@ class AppState extends ChangeNotifier {
         notifyListeners();
         return false;
       }
+      if (!RegExp(r'^[0-9a-f-]{36}$', caseSensitive: false).hasMatch(currentAddress.id)) {
+        authError = 'Add a delivery address before placing the order.';
+        notifyListeners();
+        return false;
+      }
       final items = [for (final item in cartItems) {'productId': _apiProductIds[item.key.name.trim().toLowerCase()] ?? item.key.id, 'quantity': item.value}];
       final result = await api.createCodOrder(addressId: currentAddress.id, items: items, note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
       final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.packing, when: deliveryLabel);
@@ -397,11 +402,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addAddress(String label, String lines) {
-    final id = 'addr-${addresses.length + 1}-${DateTime.now().millisecondsSinceEpoch}';
-    addresses.add(Address(id: id, label: label, lines: lines, icon: 'pin', tint: AppColors.tintLemon, color: AppColors.gold));
-    defaultAddress = id;
-    notifyListeners();
+  Future<bool> addAddress(String label, String lines, {String city = 'Chennai', String postalCode = '600001'}) async {
+    if (!authenticated) return false;
+    try {
+      final created = await api.createAddress(label: label, recipient: name, phone: phone, line1: lines, city: city, postalCode: postalCode);
+      addresses
+        ..removeWhere((address) => address.id == defaultAddress && !RegExp(r'^[0-9a-f-]{36}$', caseSensitive: false).hasMatch(address.id))
+        ..add(Address(id: created.id, label: created.label, lines: created.lines, icon: 'pin', tint: AppColors.tintLemon, color: AppColors.gold));
+      defaultAddress = created.id;
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      authError = error.message;
+      notifyListeners();
+      return false;
+    }
   }
 
   // ---- wallet & payment ----

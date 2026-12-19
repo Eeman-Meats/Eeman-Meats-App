@@ -145,6 +145,11 @@ class EemanApiClient {
     return ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiAddress.fromJson(item as Map<String, dynamic>)).toList();
   }
 
+  Future<ApiAddress> createAddress({required String label, required String recipient, required String phone, required String line1, required String city, required String postalCode}) async {
+    final payload = await _request('POST', '/account/addresses', body: {'label': label, 'recipient': recipient, 'phone': phone, 'line1': line1, 'city': city, 'postalCode': postalCode, 'isDefault': true});
+    return ApiAddress.fromJson(payload['data'] as Map<String, dynamic>);
+  }
+
   Future<ApiOrder> createCodOrder({required String addressId, required List<Map<String, dynamic>> items, String? note, required String idempotencyKey}) async {
     final payload = await _request('POST', '/orders', extraHeaders: {'Idempotency-Key': idempotencyKey}, body: {'addressId': addressId, 'items': items, 'paymentMethod': 'CASH_ON_DELIVERY', if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
     return ApiOrder.fromJson(payload['data'] as Map<String, dynamic>);

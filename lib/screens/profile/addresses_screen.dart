@@ -208,20 +208,29 @@ class _NewAddressSheet extends StatefulWidget {
 class _NewAddressSheetState extends State<_NewAddressSheet> {
   final _label = TextEditingController();
   final _street = TextEditingController();
+  final _city = TextEditingController(text: 'Chennai');
+  final _postalCode = TextEditingController(text: '600001');
 
   @override
   void dispose() {
     _label.dispose();
     _street.dispose();
+    _city.dispose();
+    _postalCode.dispose();
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (_street.text.trim().isEmpty) {
       showToast(context, 'Add a street address first');
       return;
     }
-    AppScope.read(context).addAddress(_label.text.trim().isEmpty ? 'New place' : _label.text.trim(), _street.text.trim());
+    final saved = await AppScope.read(context).addAddress(_label.text.trim().isEmpty ? 'New place' : _label.text.trim(), _street.text.trim(), city: _city.text.trim(), postalCode: _postalCode.text.trim());
+    if (!mounted) return;
+    if (!saved) {
+      showToast(context, AppScope.read(context).authError ?? 'Unable to save address');
+      return;
+    }
     Navigator.pop(context);
   }
 
@@ -250,6 +259,14 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
           controller: _street,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _save(),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: AppTextField(icon: AppIcon.pin, hint: 'City', controller: _city, textInputAction: TextInputAction.next)),
+            const SizedBox(width: 10),
+            SizedBox(width: 120, child: AppTextField(icon: AppIcon.pin, hint: 'Postal code', controller: _postalCode, keyboardType: TextInputType.number, textInputAction: TextInputAction.done)),
+          ],
         ),
         const SizedBox(height: 18),
         PrimaryButton(label: 'Save address', onTap: _save),
