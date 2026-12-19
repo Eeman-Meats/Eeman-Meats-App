@@ -5,6 +5,7 @@
 .packages
 .pub-cache/
 .pub/
+build/
 pubspec.lock
 
 # IDE
@@ -14,11 +15,12 @@ pubspec.lock
 .DS_Store
 
 # Platform build output
-build/
 android/.gradle/
 android/app/build/
+android/local.properties
 ios/Pods/
 ios/.symlinks/
+ios/Flutter/ephemeral/
 ios/Flutter/Generated.xcconfig
 ios/Flutter/flutter_export_environment.sh
 
