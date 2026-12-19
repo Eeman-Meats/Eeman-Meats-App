@@ -248,6 +248,10 @@ class AppState extends ChangeNotifier {
 
   bool setQty(Product p, int q) {
     if (q > qty(p) && addError([p]) != null) return false;
+    if (q > 0 && OrderRules.isOffal(p)) {
+      final live = liveOffalFor(p);
+      if (live == null || live.status != 'AVAILABLE' || (live.remaining ?? 0) < q) return false;
+    }
     if (q <= 0) {
       _cart.remove(p.id);
     } else {
