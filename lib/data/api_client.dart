@@ -28,11 +28,13 @@ class ApiAddress {
 }
 
 class ApiOrder {
-  const ApiOrder({required this.id, required this.totalPaise, required this.deliveryDate});
+  const ApiOrder({required this.id, required this.totalPaise, required this.deliveryDate, this.status = 'PLACED', this.items = const []});
   final String id;
   final int totalPaise;
   final DateTime deliveryDate;
-  factory ApiOrder.fromJson(Map<String, dynamic> json) => ApiOrder(id: json['id'] as String, totalPaise: (json['totalPaise'] as num).toInt(), deliveryDate: DateTime.parse(json['deliveryDate'] as String));
+  final String status;
+  final List<String> items;
+  factory ApiOrder.fromJson(Map<String, dynamic> json) => ApiOrder(id: json['id'] as String, totalPaise: (json['totalPaise'] as num).toInt(), deliveryDate: DateTime.parse(json['deliveryDate'] as String), status: json['status'] as String? ?? 'PLACED', items: ((json['items'] as List<dynamic>?) ?? const []).map((item) => (item as Map<String, dynamic>)['productName'] as String).toList());
 }
 
 class ApiProduct {
@@ -153,6 +155,11 @@ class EemanApiClient {
   Future<ApiOrder> createCodOrder({required String addressId, required List<Map<String, dynamic>> items, String? note, required String idempotencyKey}) async {
     final payload = await _request('POST', '/orders', extraHeaders: {'Idempotency-Key': idempotencyKey}, body: {'addressId': addressId, 'items': items, 'paymentMethod': 'CASH_ON_DELIVERY', if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
     return ApiOrder.fromJson(payload['data'] as Map<String, dynamic>);
+  }
+
+  Future<List<ApiOrder>> orders() async {
+    final payload = await _request('GET', '/orders');
+    return ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiOrder.fromJson(item as Map<String, dynamic>)).toList();
   }
 
   void dispose() => _client.close();

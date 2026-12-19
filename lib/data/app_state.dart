@@ -108,6 +108,7 @@ class AppState extends ChangeNotifier {
       await _loadApiAddresses();
       await _loadApiProducts();
       await refreshOffalOverview();
+      await _loadApiOrders();
       notifyListeners();
       return true;
     } on ApiException catch (error) {
@@ -139,6 +140,23 @@ class AppState extends ChangeNotifier {
         ..addEntries(remote.map((product) => MapEntry(product.name.trim().toLowerCase(), product.id)));
     } on ApiException {
       // Keep local catalogue IDs until the API catalogue is available.
+    }
+  }
+
+  Future<void> _loadApiOrders() async {
+    try {
+      final remote = await api.orders();
+      final mapped = <Order>[];
+      for (final remoteOrder in remote) {
+        final items = remoteOrder.items.map((name) => Catalog.all.firstWhere((product) => product.name.toLowerCase() == name.toLowerCase(), orElse: () => Catalog.all.first)).toList();
+        mapped.add(Order(id: remoteOrder.id, items: items, total: remoteOrder.totalPaise / 100, status: remoteOrder.status == 'DELIVERED' ? OrderStatus.delivered : OrderStatus.packing, when: 'Delivery · ${remoteOrder.deliveryDate.toLocal().toString().split(' ').first}'));
+      }
+      orders
+        ..clear()
+        ..addAll(mapped);
+      notifyListeners();
+    } on ApiException {
+      // Keep local orders if the account endpoint is temporarily unavailable.
     }
   }
 
