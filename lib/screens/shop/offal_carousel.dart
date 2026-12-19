@@ -53,6 +53,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
     _refreshing = true;
     try {
       final overview = await AppScope.read(context).api.offalOverview();
+      AppScope.read(context).applyOffalOverview(overview);
       if (mounted) setState(() => _overview = overview);
     } catch (_) {
       // Keep the local presentation if the API is temporarily unavailable.

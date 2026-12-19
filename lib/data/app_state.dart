@@ -61,6 +61,7 @@ class AppState extends ChangeNotifier {
   final DateTime Function() _clock;
   final EemanApiClient api;
   final Map<String, String> _apiProductIds = {};
+  ApiOffalOverview? _offalOverview;
   bool authenticated = false;
   String? authError;
   DateTime get now => _clock();
@@ -69,14 +70,24 @@ class AppState extends ChangeNotifier {
   static const offalStockUnavailable = 'Offal stock is currently unavailable. Please check back later.';
   String? get checkoutError {
     final products = cartItems.map((e) => e.key).toList();
-    return OrderRules.checkoutError(products, now) ?? (products.any(OrderRules.isOffal) ? offalStockUnavailable : null);
+    return OrderRules.checkoutError(products, now) ?? (products.any(OrderRules.isOffal) ? _offalCartError() : null);
   }
 
   String get deliveryLabel => OrderRules.deliveryLabel(cartItems.map((e) => e.key), now);
   String? addError(Iterable<Product> products) {
     final incoming = products.toList();
-    return OrderRules.addError(cartItems.map((e) => e.key), incoming, now) ??
-        (incoming.any(OrderRules.isOffal) ? offalStockUnavailable : null);
+    final rulesError = OrderRules.addError(cartItems.map((e) => e.key), incoming, now);
+    if (rulesError != null) return rulesError;
+    if (incoming.any(OrderRules.isOffal)) {
+      if (_offalOverview == null) return offalStockUnavailable;
+      if (!_offalOverview!.open) return 'Offal orders are closed. They open again at 6:00 AM India time.';
+      for (final product in incoming.where(OrderRules.isOffal)) {
+        final item = liveOffalFor(product);
+        if (item == null || item.status != 'AVAILABLE') return '${product.name} is not available right now.';
+        if ((item.remaining ?? 0) < qty(product) + 1) return '${product.name} has only ${item.remaining} piece(s) remaining.';
+      }
+    }
+    return null;
   }
 
   // ---- profile ----
@@ -96,6 +107,7 @@ class AppState extends ChangeNotifier {
       phone = session.phone ?? phoneNumber.trim();
       await _loadApiAddresses();
       await _loadApiProducts();
+      await refreshOffalOverview();
       notifyListeners();
       return true;
     } on ApiException catch (error) {
@@ -130,9 +142,51 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshOffalOverview() async {
+    try {
+      final overview = await api.offalOverview();
+      applyOffalOverview(overview);
+    } on ApiException {
+      // Keep the last authoritative result; a failed refresh must not invent stock.
+    }
+  }
+
+  void applyOffalOverview(ApiOffalOverview overview) {
+    _offalOverview = overview;
+    _apiProductIds.addEntries(overview.products.map((product) => MapEntry(product.name.trim().toLowerCase(), product.id)));
+    notifyListeners();
+  }
+
+  ApiOffalItem? liveOffalFor(Product product) {
+    for (final item in _offalOverview?.products ?? const <ApiOffalItem>[]) {
+      if (item.name.trim().toLowerCase() == product.name.trim().toLowerCase()) return item;
+    }
+    return null;
+  }
+
+  String? _offalCartError() {
+    if (_offalOverview == null) return offalStockUnavailable;
+    if (!_offalOverview!.open) return 'Offal orders are closed. They open again at 6:00 AM India time.';
+    for (final entry in cartItems.where((entry) => OrderRules.isOffal(entry.key))) {
+      final item = liveOffalFor(entry.key);
+      if (item == null || item.status == 'UNAVAILABLE') return offalStockUnavailable;
+      if (item.status == 'SOLD_OUT' || item.remaining == null || item.remaining! < entry.value) return '${entry.key.name} has sold out or has only ${item.remaining ?? 0} piece(s) left.';
+    }
+    return null;
+  }
+
   Future<bool> submitCodOrder({String? note}) async {
     authError = null;
     try {
+      if (cartItems.any((item) => OrderRules.isOffal(item.key))) {
+        await refreshOffalOverview();
+      }
+      final validationError = checkoutError;
+      if (validationError != null) {
+        authError = validationError;
+        notifyListeners();
+        return false;
+      }
       final items = [for (final item in cartItems) {'productId': _apiProductIds[item.key.name.trim().toLowerCase()] ?? item.key.id, 'quantity': item.value}];
       final result = await api.createCodOrder(addressId: currentAddress.id, items: items, note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
       final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.packing, when: deliveryLabel);
