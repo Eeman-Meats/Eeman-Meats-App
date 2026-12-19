@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -91,6 +93,40 @@ class AppState extends ChangeNotifier {
       authenticated = true;
       name = session.name;
       phone = session.phone ?? phoneNumber.trim();
+      await _loadApiAddresses();
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      authError = error.message;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> _loadApiAddresses() async {
+    try {
+      final remote = await api.addresses();
+      if (remote.isEmpty) return;
+      addresses
+        ..clear()
+        ..addAll(remote.map((a) => Address(id: a.id, label: a.label, lines: a.lines, icon: 'pin', tint: AppColors.tintLeaf, color: AppColors.leafDark)));
+      defaultAddress = remote.firstWhere((a) => a.isDefault, orElse: () => remote.first).id;
+      notifyListeners();
+    } on ApiException {
+      // Keep the local presentation if the account endpoint is temporarily unavailable.
+    }
+  }
+
+  Future<bool> submitCodOrder({String? note}) async {
+    authError = null;
+    try {
+      final result = await api.createCodOrder(addressId: currentAddress.id, items: [for (final item in cartItems) {'productId': item.key.id, 'quantity': item.value}], note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
+      final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.packing, when: deliveryLabel);
+      lastOrder = order;
+      orders.insert(0, order);
+      lastPayment = 'Cash';
+      _cart.clear();
+      promoCode = null;
       notifyListeners();
       return true;
     } on ApiException catch (error) {

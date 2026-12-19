@@ -45,13 +45,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final error = app.checkoutError;
     if (error != null) { showToast(context, error); return; }
     setState(() => _placing = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    final success = await app.submitCodOrder(note: _note.text);
     if (!mounted) return;
-    try {
-      app.placeOrder(payment: ['Card', 'Wallet', 'Cash'][_pay]);
-    } on StateError catch (error) {
+    if (!success) {
       setState(() => _placing = false);
-      showToast(context, error.message.toString());
+      showToast(context, app.authError ?? 'Unable to place the order');
       return;
     }
     Navigator.of(context).pushNamedAndRemoveUntil(Routes.placed, ModalRoute.withName(Routes.shell));
@@ -62,12 +60,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final app = AppScope.of(context);
     final addr = app.currentAddress;
     final pays = [
-      (AppIcon.card, AppColors.tintLime, AppColors.leafDark, 'Credit card', '•••• 4242 · Expires 08/28'),
-      (AppIcon.wallet, AppColors.tintOrange, AppColors.tangerine, 'Eeman Meats Wallet', 'Balance ${money(app.wallet)}'),
       if (app.cashOnDelivery) (AppIcon.cash, AppColors.tintLemon, AppColors.gold, 'Cash on delivery', 'Pay when it arrives'),
     ];
     if (_pay >= pays.length) _pay = 0;
-    final walletShort = _pay == 1 && app.wallet < app.total;
 
     return Scaffold(
       body: SafeArea(
@@ -161,11 +156,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                     ],
                   ),
-                  if (walletShort)
-                    Text(
-                      'Wallet balance is lower than the total — top up in Payment methods.',
-                      style: ts(12, w: W.semi, c: AppColors.berry),
-                    ),
                   AppTextField(icon: AppIcon.chat, hint: 'Delivery note (optional)', controller: _note),
                   Row(
                     children: [
@@ -189,7 +179,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: PrimaryButton(
                 label: 'Place order  ·  ${money(app.total)}',
                 loading: _placing,
-                onTap: app.cartItems.isEmpty || walletShort || _placing ? null : _place,
+                onTap: app.cartItems.isEmpty || _placing ? null : _place,
               ),
             ),
           ],

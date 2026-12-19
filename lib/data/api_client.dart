@@ -18,6 +18,23 @@ class ApiSession {
   final String? phone;
 }
 
+class ApiAddress {
+  const ApiAddress({required this.id, required this.label, required this.recipient, required this.phone, required this.line1, this.line2, required this.city, required this.postalCode, this.instructions, required this.isDefault});
+  final String id, label, recipient, phone, line1, city, postalCode;
+  final String? line2, instructions;
+  final bool isDefault;
+  factory ApiAddress.fromJson(Map<String, dynamic> json) => ApiAddress(id: json['id'] as String, label: json['label'] as String, recipient: json['recipient'] as String, phone: json['phone'] as String, line1: json['line1'] as String, line2: json['line2'] as String?, city: json['city'] as String, postalCode: json['postalCode'] as String, instructions: json['instructions'] as String?, isDefault: json['isDefault'] as bool? ?? false);
+  String get lines => [line1, if (line2 != null && line2!.isNotEmpty) line2!, '$city · $postalCode'].join('\n');
+}
+
+class ApiOrder {
+  const ApiOrder({required this.id, required this.totalPaise, required this.deliveryDate});
+  final String id;
+  final int totalPaise;
+  final DateTime deliveryDate;
+  factory ApiOrder.fromJson(Map<String, dynamic> json) => ApiOrder(id: json['id'] as String, totalPaise: (json['totalPaise'] as num).toInt(), deliveryDate: DateTime.parse(json['deliveryDate'] as String));
+}
+
 class ApiProduct {
   const ApiProduct({required this.id, required this.name, required this.description, required this.category, required this.pricePaise, required this.unitLabel, this.imageUrl});
   final String id;
@@ -76,11 +93,12 @@ class EemanApiClient {
 
   Map<String, String> get _headers => {'Content-Type': 'application/json', if (_token != null) 'Authorization': 'Bearer $_token'};
 
-  Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? body}) async {
+  Future<Map<String, dynamic>> _request(String method, String path, {Map<String, dynamic>? body, Map<String, String>? extraHeaders}) async {
     final uri = Uri.parse('$baseUrl$path');
+    final headers = {..._headers, ...?extraHeaders};
     final response = switch (method) {
-      'GET' => await _client.get(uri, headers: _headers),
-      'POST' => await _client.post(uri, headers: _headers, body: jsonEncode(body)),
+      'GET' => await _client.get(uri, headers: headers),
+      'POST' => await _client.post(uri, headers: headers, body: jsonEncode(body)),
       _ => throw const ApiException('Unsupported API request.'),
     };
     Map<String, dynamic> payload;
@@ -120,6 +138,16 @@ class EemanApiClient {
   Future<ApiOffalOverview> offalOverview() async {
     final payload = await _request('GET', '/offal/overview');
     return ApiOffalOverview.fromJson(payload['data'] as Map<String, dynamic>);
+  }
+
+  Future<List<ApiAddress>> addresses() async {
+    final payload = await _request('GET', '/account/addresses');
+    return ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiAddress.fromJson(item as Map<String, dynamic>)).toList();
+  }
+
+  Future<ApiOrder> createCodOrder({required String addressId, required List<Map<String, dynamic>> items, String? note, required String idempotencyKey}) async {
+    final payload = await _request('POST', '/orders', extraHeaders: {'Idempotency-Key': idempotencyKey}, body: {'addressId': addressId, 'items': items, 'paymentMethod': 'CASH_ON_DELIVERY', if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
+    return ApiOrder.fromJson(payload['data'] as Map<String, dynamic>);
   }
 
   void dispose() => _client.close();
