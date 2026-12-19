@@ -247,15 +247,16 @@ class Pill extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       border: border == null ? null : Border.all(color: border!),
     ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null) ...[Ic(icon!, size: size + 2, color: iconColor ?? fg), const SizedBox(width: 6)],
-        Text(
-          text,
-          style: ts(size, w: weight, c: fg, ls: ls),
-        ),
-      ],
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Ic(icon!, size: size + 2, color: iconColor ?? fg), const SizedBox(width: 6)],
+          Text(text, style: ts(size, w: weight, c: fg, ls: ls)),
+        ],
+      ),
     ),
   );
 }
@@ -836,7 +837,10 @@ class Segmented extends StatelessWidget {
                         child: AnimatedDefaultTextStyle(
                           duration: const Duration(milliseconds: 220),
                           style: ts(14, w: W.bold, c: i == index ? AppColors.white : AppColors.muted),
-                          child: Text(labels[i]),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(labels[i], maxLines: 1),
+                        ),
                         ),
                       ),
                     ),
