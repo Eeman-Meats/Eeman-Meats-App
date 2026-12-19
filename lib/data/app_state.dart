@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import 'api_client.dart';
 import 'catalog.dart';
 import 'models.dart';
 import 'order_rules.dart';
@@ -54,8 +55,11 @@ void sortList(List<Product> list, SortBy sort) {
 
 /// All app state in one notifier — cart, favorites, profile, preferences.
 class AppState extends ChangeNotifier {
-  AppState({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
+  AppState({DateTime Function()? clock, EemanApiClient? apiClient}) : _clock = clock ?? DateTime.now, api = apiClient ?? EemanApiClient();
   final DateTime Function() _clock;
+  final EemanApiClient api;
+  bool authenticated = false;
+  String? authError;
   DateTime get now => _clock();
   // Offal stock must come from an authoritative shared inventory service.
   // Until connected, never show a fabricated quantity or accept an order.
@@ -79,6 +83,38 @@ class AppState extends ChangeNotifier {
   Set<String> diet = {'Chicken', 'Mutton'};
   String get initials => name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
   String get firstName => name.trim().split(' ').first;
+
+  Future<bool> signIn(String phoneNumber, String password) async {
+    authError = null;
+    try {
+      final session = await api.login(phoneNumber.trim(), password);
+      authenticated = true;
+      name = session.name;
+      phone = session.phone ?? phoneNumber.trim();
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      authError = error.message;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> register({required String fullName, required String phoneNumber, required String password}) async {
+    authError = null;
+    try {
+      final session = await api.register(name: fullName.trim(), phone: phoneNumber.trim(), password: password);
+      authenticated = true;
+      name = session.name;
+      phone = session.phone ?? phoneNumber.trim();
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      authError = error.message;
+      notifyListeners();
+      return false;
+    }
+  }
 
   void updateProfile({required String name, required String email, required String phone, required Set<String> diet}) {
     this.name = name;

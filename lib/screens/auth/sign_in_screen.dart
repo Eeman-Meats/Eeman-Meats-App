@@ -4,6 +4,7 @@ import '../../app/routes.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
+import '../../data/app_state.dart';
 import '../../widgets/common.dart';
 import '../../widgets/shop.dart';
 
@@ -15,14 +16,14 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _email = TextEditingController(text: 'sara@example.com');
-  final _password = TextEditingController(text: 'freshpicks');
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
 
   @override
   void dispose() {
-    _email.dispose();
+    _phone.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -30,9 +31,15 @@ class _SignInScreenState extends State<SignInScreen> {
   Future<void> _signIn() async {
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    final app = AppScope.read(context);
+    final success = await app.signIn(_phone.text, _password.text);
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil(Routes.shell, (_) => false);
+    setState(() => _loading = false);
+    if (success) {
+      Navigator.of(context).pushNamedAndRemoveUntil(Routes.shell, (_) => false);
+    } else if (app.authError != null) {
+      showToast(context, app.authError!);
+    }
   }
 
   @override
@@ -50,10 +57,10 @@ class _SignInScreenState extends State<SignInScreen> {
               Text('Sign in to shop meat cuts for your next meal.', style: ts(15, c: AppColors.muted, lh: 22)),
               const SizedBox(height: 4),
               AppTextField(
-                icon: AppIcon.mail,
-                hint: 'Email',
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
+                icon: AppIcon.phone,
+                hint: 'Phone number',
+                controller: _phone,
+                keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
               ),
               AppTextField(
@@ -71,7 +78,7 @@ class _SignInScreenState extends State<SignInScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: Pressable(
-                  onTap: () => showToast(context, 'Reset link sent to ${_email.text}'),
+                  onTap: () => showToast(context, 'Password recovery will be available soon.'),
                   child: Text(
                     'Forgot password?',
                     style: ts(13, w: W.bold, c: AppColors.leafDark),

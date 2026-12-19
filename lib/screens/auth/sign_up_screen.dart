@@ -20,6 +20,7 @@ class SignUpScreen extends StatefulWidget {
 
 class _SignUpScreenState extends State<SignUpScreen> {
   final _name = TextEditingController();
+  final _phone = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
@@ -32,6 +33,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _phone.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -48,15 +50,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return s.clamp(1, 4);
   }
 
-  bool get _valid => _name.text.trim().isNotEmpty && _emailRe.hasMatch(_email.text.trim()) && _password.text.length >= 6 && _terms;
+  bool get _valid => _name.text.trim().isNotEmpty && _phone.text.trim().length >= 10 && _password.text.length >= 8 && _terms;
 
   Future<void> _create() async {
     FocusScope.of(context).unfocus();
     setState(() => _loading = true);
     final app = AppScope.read(context);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    final success = await app.register(fullName: _name.text, phoneNumber: _phone.text, password: _password.text);
     if (!mounted) return;
-    app.updateProfile(name: _name.text.trim(), email: _email.text.trim(), phone: app.phone, diet: app.diet);
+    if (!success) {
+      setState(() => _loading = false);
+      showToast(context, app.authError ?? 'Unable to create your account');
+      return;
+    }
     Navigator.of(context).pushNamedAndRemoveUntil(Routes.shell, (_) => false);
   }
 
@@ -133,6 +139,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 icon: AppIcon.user,
                 hint: 'Full name',
                 controller: _name,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.next,
+              ),
+              AppTextField(
+                icon: AppIcon.phone,
+                hint: 'Phone number',
+                controller: _phone,
+                keyboardType: TextInputType.phone,
                 onChanged: (_) => setState(() {}),
                 textInputAction: TextInputAction.next,
               ),
