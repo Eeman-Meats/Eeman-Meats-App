@@ -61,6 +61,7 @@ class AppState extends ChangeNotifier {
   final DateTime Function() _clock;
   final EemanApiClient api;
   final Map<String, String> _apiProductIds = {};
+  final Map<String, String> _productNotes = {};
   ApiOffalOverview? _offalOverview;
   bool authenticated = false;
   String? authError;
@@ -74,6 +75,16 @@ class AppState extends ChangeNotifier {
   }
 
   String get deliveryLabel => OrderRules.deliveryLabel(cartItems.map((e) => e.key), now);
+  String productNote(Product product) => _productNotes[product.id] ?? '';
+  void setProductNote(Product product, String note) {
+    final value = note.trim();
+    if (value.isEmpty) {
+      _productNotes.remove(product.id);
+    } else {
+      _productNotes[product.id] = value.length > 500 ? value.substring(0, 500) : value;
+    }
+    notifyListeners();
+  }
   String? addError(Iterable<Product> products) {
     final incoming = products.toList();
     final rulesError = OrderRules.addError(cartItems.map((e) => e.key), incoming, now);
@@ -210,13 +221,18 @@ class AppState extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      final items = [for (final item in cartItems) {'productId': _apiProductIds[item.key.name.trim().toLowerCase()] ?? item.key.id, 'quantity': item.value}];
+      final items = [for (final item in cartItems) {
+        'productId': _apiProductIds[item.key.name.trim().toLowerCase()] ?? item.key.id,
+        'quantity': item.value,
+        if (productNote(item.key).isNotEmpty) 'note': productNote(item.key),
+      }];
       final result = await api.createCodOrder(addressId: currentAddress.id, items: items, note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
       final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.packing, when: deliveryLabel);
       lastOrder = order;
       orders.insert(0, order);
       lastPayment = 'Cash';
       _cart.clear();
+      _productNotes.clear();
       promoCode = null;
       notifyListeners();
       return true;

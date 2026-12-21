@@ -26,8 +26,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int? _qtyState;
   bool _expanded = false;
   bool _added = false;
+  late final TextEditingController _noteController;
 
   Product get p => widget.args.product;
+
+  @override
+  void initState() {
+    super.initState();
+    _noteController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
 
   /// Starts at the quantity already in the cart (or 1).
   int get _qty => _qtyState ??= () {
@@ -38,6 +51,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _addToCart() async {
     final app = AppScope.read(context);
+    app.setProductNote(p, _noteController.text);
     if (!app.setQty(p, _qty)) {
       showToast(context, app.addError([p]) ?? 'Unable to add item');
       return;
@@ -253,6 +267,24 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('Special request for this product (optional)', style: ts(14, w: W.bold, c: AppColors.forest)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _noteController,
+                    maxLength: 500,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      hintText: 'For example: please cut into small pieces',
+                      hintStyle: ts(13, c: AppColors.muted),
+                      filled: true,
+                      fillColor: AppColors.white,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                      counterStyle: ts(11, c: AppColors.muted),
+                    ),
+                    onChanged: (value) => AppScope.read(context).setProductNote(p, value),
                   ),
                   if (related.isNotEmpty) ...[SectionHeader('Goes well with')],
                   if (related.isNotEmpty)
