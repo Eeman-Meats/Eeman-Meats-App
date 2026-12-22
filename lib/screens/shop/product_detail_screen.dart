@@ -28,6 +28,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool _added = false;
   String? _selectedCustomization;
   late final TextEditingController _noteController;
+  List<Product> _recommendations = const [];
+  bool _recommendationsLoading = false;
 
   Product get p => widget.args.product;
 
@@ -35,6 +37,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void initState() {
     super.initState();
     _noteController = TextEditingController();
+    if (OrderRules.isOffal(p)) _loadOffalRecommendations();
+  }
+
+  Future<void> _loadOffalRecommendations() async {
+    if (_recommendationsLoading) return;
+    _recommendationsLoading = true;
+    try {
+      final overview = await AppScope.read(context).api.offalOverview();
+      final ranked = [...overview.products]
+        ..removeWhere((item) => item.name.toLowerCase() == p.name.toLowerCase())
+        ..sort((a, b) => b.activity.unitsSold.compareTo(a.activity.unitsSold) == 0
+            ? b.activity.recentUnits.compareTo(a.activity.recentUnits)
+            : b.activity.unitsSold.compareTo(a.activity.unitsSold));
+      final byName = {for (final item in Catalog.current) item.name.toLowerCase(): item};
+      final live = ranked.map((item) => byName[item.name.toLowerCase()]).whereType<Product>().take(4).toList();
+      if (!mounted) return;
+      setState(() => _recommendations = live.isNotEmpty ? live : Catalog.inCategory(Category.offal).where((item) => item.id != p.id).take(4).toList());
+    } catch (_) {
+      if (mounted) setState(() => _recommendations = Catalog.inCategory(Category.offal).where((item) => item.id != p.id).take(4).toList());
+    } finally {
+      _recommendationsLoading = false;
+    }
   }
 
   @override
@@ -74,7 +98,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final inCart = app.qty(p);
     final fav = app.isFav(p);
     final top = MediaQuery.paddingOf(context).top;
-    final related = Catalog.current.where((o) => o.id != p.id && o.categories.intersection(p.categories).isNotEmpty).take(4).toList();
+    final related = OrderRules.isOffal(p) ? _recommendations : Catalog.current.where((o) => o.id != p.id && o.categories.intersection(p.categories).isNotEmpty).take(4).toList();
 
     return Scaffold(
       body: Column(
@@ -303,7 +327,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     onChanged: (value) => AppScope.read(context).setProductNote(p, value),
                   ),
-                  if (related.isNotEmpty) ...[SectionHeader('Goes well with')],
+                  if (related.isNotEmpty) ...[SectionHeader(OrderRules.isOffal(p) ? 'Top-selling offals' : 'Goes well with')],
                   if (related.isNotEmpty)
                     SizedBox(
                       height: 96,
