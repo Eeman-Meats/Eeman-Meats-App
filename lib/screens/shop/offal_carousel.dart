@@ -179,7 +179,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
               final tag = 'offal-sale-${product.id}';
               return _SaleCard(
                 title: product.name,
-                eyebrow: live?.breedSource == 'VELLADU' ? 'VELLADU OFFAL TODAY' : live?.breedSource == 'SEMBARI_AADU' ? 'SEMBARI OFFAL TODAY' : 'OFFAL TODAY',
+                eyebrow: 'OFFAL TODAY',
                 detail: live == null ? 'Stock unavailable - delivery 10 AM-12 PM' : _stockDetail(live),
                 timerLabel: 'Closes in $countdown',
                 action: 'View product',

@@ -69,14 +69,13 @@ class ApiOffalActivity {
 }
 
 class ApiOffalItem {
-  const ApiOffalItem({required this.id, required this.name, required this.pricePaise, required this.unitLabel, required this.status, required this.remaining, required this.activity, this.imageUrl, this.breedSource});
+  const ApiOffalItem({required this.id, required this.name, required this.pricePaise, required this.unitLabel, required this.status, required this.remaining, required this.activity, this.imageUrl});
   final String id, name, unitLabel, status;
   final int pricePaise;
   final int? remaining;
   final String? imageUrl;
-  final String? breedSource;
   final ApiOffalActivity activity;
-  factory ApiOffalItem.fromJson(Map<String, dynamic> json) => ApiOffalItem(id: json['id'] as String, name: json['name'] as String, pricePaise: (json['pricePaise'] as num).toInt(), unitLabel: json['unitLabel'] as String, status: json['status'] as String, remaining: (json['remaining'] as num?)?.toInt(), imageUrl: json['imageUrl'] as String?, breedSource: json['breedSource'] as String?, activity: ApiOffalActivity.fromJson(json['activity'] as Map<String, dynamic>? ?? const {}));
+  factory ApiOffalItem.fromJson(Map<String, dynamic> json) => ApiOffalItem(id: json['id'] as String, name: json['name'] as String, pricePaise: (json['pricePaise'] as num).toInt(), unitLabel: json['unitLabel'] as String, status: json['status'] as String, remaining: (json['remaining'] as num?)?.toInt(), imageUrl: json['imageUrl'] as String?, activity: ApiOffalActivity.fromJson(json['activity'] as Map<String, dynamic>? ?? const {}));
 }
 
 class ApiOffalOverview {
