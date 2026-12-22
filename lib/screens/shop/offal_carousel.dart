@@ -33,7 +33,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
   ApiOffalOverview? _overview;
   bool _refreshing = false;
   WebSocketChannel? _liveChannel;
-  StreamSubscription? _liveSubscription;
+  StreamSubscription<dynamic>? _liveSubscription;
 
   @override
   void initState() {
