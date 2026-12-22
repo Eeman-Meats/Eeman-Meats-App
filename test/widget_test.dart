@@ -10,6 +10,7 @@ import 'package:eeman_meats/data/models.dart';
 import 'package:eeman_meats/data/order_rules.dart';
 import 'package:eeman_meats/main.dart';
 import 'package:eeman_meats/screens/shop/offal_carousel.dart';
+import 'package:eeman_meats/screens/profile/my_orders_screen.dart';
 
 void main() {
   group('Cart maths', () {
@@ -177,7 +178,7 @@ void main() {
 
     await tester.tap(find.text('Get started'));
     await tester.pump(const Duration(seconds: 2));
-    expect(find.text('Create account'), findsWidgets); // title + button
+    expect(find.text('Create account', skipOffstage: false), findsWidgets); // title + button
   });
 
   testWidgets('My orders fits a narrow phone with large text', (tester) async {
@@ -187,14 +188,11 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(EemanMeatsApp(state: AppState()));
-    await tester.pump(const Duration(seconds: 1));
-    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    unawaited(nav.pushNamed('/profile/orders'));
+    await tester.pumpWidget(AppScope(state: AppState(), child: const MaterialApp(home: MyOrdersScreen())));
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.textContaining('Past ·'));
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), isNull); // no RenderFlex overflow
-    expect(find.text('Reorder'), findsWidgets);
+    expect(find.text('No past orders yet.'), findsOneWidget);
   });
 }

@@ -30,8 +30,9 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
           children: [
             const TopBar(title: 'My orders'),
             const SizedBox(height: 16),
-            Segmented(
-              labels: ['Active · ${active.length}', 'Past · ${past.length}'],
+            _OrderTabs(
+              activeCount: active.length,
+              pastCount: past.length,
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
@@ -86,6 +87,40 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       ),
     );
   }
+}
+
+class _OrderTabs extends StatelessWidget {
+  const _OrderTabs({required this.activeCount, required this.pastCount, required this.index, required this.onChanged});
+  final int activeCount;
+  final int pastCount;
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) => _buildContainer(context);
+
+  Widget _buildContainer(BuildContext context) => Container(
+    height: 52,
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(999)),
+    child: Row(
+      children: [
+        _tab(context, 0, 'Active ${String.fromCharCode(0xB7)} $activeCount'),
+        _tab(context, 1, 'Past ${String.fromCharCode(0xB7)} $pastCount'),
+      ],
+    ),
+  );
+
+  Widget _tab(BuildContext context, int tab, String label) => Expanded(
+    child: Pressable(
+      onTap: () => onChanged(tab),
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: index == tab ? AppColors.forest : Colors.transparent, borderRadius: BorderRadius.circular(999)),
+        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, w: W.bold, c: index == tab ? AppColors.white : AppColors.muted)),
+      ),
+    ),
+  );
 }
 
 class _ActiveOrderCard extends StatelessWidget {

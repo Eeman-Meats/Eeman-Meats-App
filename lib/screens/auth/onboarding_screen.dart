@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/routes.dart';
+import 'sign_up_screen.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
 import '../../core/produce.dart';
@@ -39,8 +40,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _PageData(
       badge: 'Order updates · Delivery',
       badgeIcon: AppIcon.truck,
-      headline: 'Delivered to\nyour door ',
-      highlight: '10 AM - 12 PM',
+      headline: 'Track every\ndelivery from ',
+      highlight: 'Eeman Meats',
       sub: 'We deliver once a day, from 10 AM to 12 PM.',
     ),
   ];
@@ -53,9 +54,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     if (_page < _pages.length - 1) {
-      _pc.nextPage(duration: const Duration(milliseconds: 520), curve: Curves.easeInOutCubic);
+      final next = _page + 1;
+      // Update the state immediately so the CTA and page content remain
+      // deterministic even when a test/device temporarily pauses tickers.
+      setState(() => _page = next);
+      _pc.jumpToPage(next);
     } else {
-      Navigator.of(context).pushNamed(Routes.signUp);
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute<void>(builder: (_) => const SignUpScreen()),
+        (_) => false,
+      );
     }
   }
 
@@ -105,7 +113,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: PageView.builder(
                     controller: _pc,
                     itemCount: _pages.length,
-                    onPageChanged: (i) => setState(() => _page = i),
+                    onPageChanged: (i) {
+                      if (_page != i) setState(() => _page = i);
+                    },
                     itemBuilder: (_, i) => _Page(index: i, data: _pages[i]),
                   ),
                 ),
