@@ -11,7 +11,14 @@ class DetectedLocation {
 class LocationService {
   static final _geocoder = Geocoding();
   static Future<DetectedLocation> current() async {
-    if (!await Geolocator.isLocationServiceEnabled()) throw const LocationException('Turn on location services to detect your address.');
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      // Take the user directly to Android's location settings instead of
+      // silently failing when the device-wide switch is disabled.
+      await Geolocator.openLocationSettings();
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw const LocationException('Turn on location services to detect your address.');
+      }
+    }
     var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied) throw const LocationException('Location permission was denied. You can enter the address manually.');
