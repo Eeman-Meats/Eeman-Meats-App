@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../../app/routes.dart';
 import '../../core/icons.dart';
@@ -30,11 +32,14 @@ class _OffalCarouselState extends State<OffalCarousel> {
   bool? _wasOpen;
   ApiOffalOverview? _overview;
   bool _refreshing = false;
+  WebSocketChannel? _liveChannel;
+  StreamSubscription? _liveSubscription;
 
   @override
   void initState() {
     super.initState();
     _refreshOverview();
+    _connectLiveChannel();
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -62,11 +67,27 @@ class _OffalCarouselState extends State<OffalCarousel> {
     }
   }
 
+  void _connectLiveChannel() {
+    try {
+      _liveChannel = WebSocketChannel.connect(Uri.parse('wss://api.hextorq.tech/eeman-meats/api/v1/offal/live'));
+      _liveSubscription = _liveChannel!.stream.listen((event) {
+        if (event is String && event.isNotEmpty) {
+          try {
+            final message = jsonDecode(event) as Map<String, dynamic>;
+            if (message['type'] == 'offal.updated' && mounted) _refreshOverview();
+          } catch (_) {}
+        }
+      }, onError: (_) {}, onDone: () {});
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     _clock?.cancel();
     _advance?.cancel();
     _refreshTimer?.cancel();
+    _liveSubscription?.cancel();
+    _liveChannel?.sink.close();
     _pages.dispose();
     super.dispose();
   }
@@ -158,7 +179,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
               final tag = 'offal-sale-${product.id}';
               return _SaleCard(
                 title: product.name,
-                eyebrow: 'OFFAL TODAY',
+                eyebrow: live?.breedSource == 'VELLADU' ? 'VELLADU OFFAL TODAY' : live?.breedSource == 'SEMBARI_AADU' ? 'SEMBARI OFFAL TODAY' : 'OFFAL TODAY',
                 detail: live == null ? 'Stock unavailable - delivery 10 AM-12 PM' : _stockDetail(live),
                 timerLabel: 'Closes in $countdown',
                 action: 'View product',
