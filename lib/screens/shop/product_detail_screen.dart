@@ -26,6 +26,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int? _qtyState;
   bool _expanded = false;
   bool _added = false;
+  String? _selectedCustomization;
   late final TextEditingController _noteController;
 
   Product get p => widget.args.product;
@@ -51,6 +52,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _addToCart() async {
     final app = AppScope.read(context);
+    if (p.customizationOptions.isNotEmpty && (_selectedCustomization == null || !app.setCustomization(p, _selectedCustomization))) {
+      showToast(context, 'Choose a cut size first');
+      return;
+    }
     app.setProductNote(p, _noteController.text);
     if (!app.setQty(p, _qty)) {
       showToast(context, app.addError([p]) ?? 'Unable to add item');
@@ -69,7 +74,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final inCart = app.qty(p);
     final fav = app.isFav(p);
     final top = MediaQuery.paddingOf(context).top;
-    final related = Catalog.all.where((o) => o.id != p.id && o.categories.intersection(p.categories).isNotEmpty).take(4).toList();
+    final related = Catalog.current.where((o) => o.id != p.id && o.categories.intersection(p.categories).isNotEmpty).take(4).toList();
 
     return Scaffold(
       body: Column(
@@ -269,6 +274,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
+                  if (p.customizationOptions.isNotEmpty) ...[
+                    Text('Choose your cut size', style: ts(14, w: W.bold, c: AppColors.forest)),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: _selectedCustomization ?? AppScope.read(context).customization(p),
+                      decoration: InputDecoration(filled: true, fillColor: AppColors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
+                      hint: const Text('Select size'),
+                      items: [for (final option in p.customizationOptions) DropdownMenuItem(value: option, child: Text(option))],
+                      onChanged: (value) => setState(() { _selectedCustomization = value; if (value != null) AppScope.read(context).setCustomization(p, value); }),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Text('Special request for this product (optional)', style: ts(14, w: W.bold, c: AppColors.forest)),
                   const SizedBox(height: 8),
                   TextField(

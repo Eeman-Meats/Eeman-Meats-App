@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import '../core/produce.dart';
 import 'api_client.dart';
 import 'catalog.dart';
 import 'models.dart';
@@ -76,6 +77,14 @@ class AppState extends ChangeNotifier {
 
   String get deliveryLabel => OrderRules.deliveryLabel(cartItems.map((e) => e.key), now);
   String productNote(Product product) => _productNotes[product.id] ?? '';
+  String? customization(Product product) => _customizationOptions[product.id];
+  bool setCustomization(Product product, String? option) {
+    if (product.customizationOptions.isEmpty) return true;
+    if (option == null || !product.customizationOptions.contains(option)) return false;
+    _customizationOptions[product.id] = option;
+    notifyListeners();
+    return true;
+  }
   void setProductNote(Product product, String note) {
     final value = note.trim();
     if (value.isEmpty) {
@@ -149,9 +158,18 @@ class AppState extends ChangeNotifier {
       _apiProductIds
         ..clear()
         ..addEntries(remote.map((product) => MapEntry(product.name.trim().toLowerCase(), product.id)));
+      Catalog.installRemote(remote.map(_fromApiProduct).toList());
+      notifyListeners();
     } on ApiException {
       // Keep local catalogue IDs until the API catalogue is available.
     }
+  }
+
+  Product _fromApiProduct(ApiProduct p) {
+    final category = switch (p.category) { 'CHICKEN' => Category.chicken, 'LAMB' => Category.lamb, 'OFFAL' => Category.offal, _ => Category.mutton };
+    final art = switch (category) { Category.chicken => Produce.chicken, Category.lamb => Produce.lamb, Category.offal => Produce.offal, Category.mutton => Produce.mutton };
+    final tint = switch (category) { Category.chicken => AppColors.tintLemon, Category.lamb => AppColors.tintOrange, Category.offal => AppColors.tintMint, Category.mutton => AppColors.tintLime };
+    return Product(id: p.id, name: p.name, unit: p.unitLabel, price: p.pricePaise / 100, art: art, tint: tint, categories: {category}, description: p.description, keywords: p.name.toLowerCase().split(' '), customizationOptions: p.customizationOptions);
   }
 
   Future<void> _loadApiOrders() async {
@@ -159,7 +177,7 @@ class AppState extends ChangeNotifier {
       final remote = await api.orders();
       final mapped = <Order>[];
       for (final remoteOrder in remote) {
-        final items = remoteOrder.items.map((name) => Catalog.all.firstWhere((product) => product.name.toLowerCase() == name.toLowerCase(), orElse: () => Catalog.all.first)).toList();
+        final items = remoteOrder.items.map((name) => Catalog.current.firstWhere((product) => product.name.toLowerCase() == name.toLowerCase(), orElse: () => Catalog.current.first)).toList();
         mapped.add(Order(id: remoteOrder.id, items: items, total: remoteOrder.totalPaise / 100, status: remoteOrder.status == 'DELIVERED' ? OrderStatus.delivered : OrderStatus.packing, when: 'Delivery · ${remoteOrder.deliveryDate.toLocal().toString().split(' ').first}'));
       }
       orders
@@ -225,6 +243,7 @@ class AppState extends ChangeNotifier {
         'productId': _apiProductIds[item.key.name.trim().toLowerCase()] ?? item.key.id,
         'quantity': item.value,
         if (productNote(item.key).isNotEmpty) 'note': productNote(item.key),
+        if (item.key.customizationOptions.isNotEmpty) 'customizationOption': customization(item.key),
       }];
       final result = await api.createCodOrder(addressId: currentAddress.id, items: items, note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
       final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.packing, when: deliveryLabel);
@@ -233,6 +252,7 @@ class AppState extends ChangeNotifier {
       lastPayment = 'Cash';
       _cart.clear();
       _productNotes.clear();
+      _customizationOptions.clear();
       promoCode = null;
       notifyListeners();
       return true;
@@ -269,6 +289,7 @@ class AppState extends ChangeNotifier {
 
   // ---- cart ----
   final Map<String, int> _cart = {};
+  final Map<String, String> _customizationOptions = {};
   int _cartBump = 0;
   int get cartBump => _cartBump; // changes every time something is added (drives the badge bounce)
 

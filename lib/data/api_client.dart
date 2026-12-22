@@ -38,7 +38,7 @@ class ApiOrder {
 }
 
 class ApiProduct {
-  const ApiProduct({required this.id, required this.name, required this.description, required this.category, required this.pricePaise, required this.unitLabel, this.imageUrl});
+  const ApiProduct({required this.id, required this.name, required this.description, required this.category, required this.pricePaise, required this.unitLabel, this.imageUrl, this.customizationOptions = const []});
   final String id;
   final String name;
   final String description;
@@ -46,6 +46,7 @@ class ApiProduct {
   final int pricePaise;
   final String unitLabel;
   final String? imageUrl;
+  final List<String> customizationOptions;
 
   factory ApiProduct.fromJson(Map<String, dynamic> json) => ApiProduct(
         id: json['id'] as String,
@@ -55,6 +56,7 @@ class ApiProduct {
         pricePaise: (json['pricePaise'] as num).toInt(),
         unitLabel: json['unitLabel'] as String,
         imageUrl: json['imageUrl'] as String?,
+        customizationOptions: ((json['customizationOptions'] as List<dynamic>?) ?? const []).map((x) => x.toString()).toList(),
       );
 }
 

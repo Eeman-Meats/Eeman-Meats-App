@@ -25,7 +25,7 @@ class _SavedScreenState extends State<SavedScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final favs = Catalog.all.where(app.isFav).toList();
+    final favs = Catalog.current.where(app.isFav).toList();
     return SafeArea(
       bottom: false,
       child: ListView(

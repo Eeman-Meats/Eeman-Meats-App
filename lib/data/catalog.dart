@@ -4,6 +4,12 @@ import 'models.dart';
 
 /// Demonstration catalog; prices and availability must be confirmed by the shop.
 abstract final class Catalog {
+  static List<Product> _remote = const [];
+  static bool get hasRemote => _remote.isNotEmpty;
+  static List<Product> get current => hasRemote ? _remote : all;
+  static List<Product> get freshPicksCurrent => hasRemote ? _remote.take(4).toList() : freshPicks;
+  static List<Product> get trendingCurrent => hasRemote ? _remote.take(6).toList() : trending;
+  static void installRemote(List<Product> products) => _remote = List.unmodifiable(products);
   static const wholeChicken = Product(
     id: 'wholeChicken',
     name: 'Whole Chicken',
@@ -283,8 +289,8 @@ abstract final class Catalog {
   static const freshPicks = [chickenCurryCut, muttonCuts, lambCurryCut, lambOffal];
   static const trending = [chickenCurryCut, muttonCuts, lambLiver];
 
-  static Product byId(String id) => all.firstWhere((p) => p.id == id);
-  static List<Product> inCategory(Category c) => all.where((p) => p.categories.contains(c)).toList();
+  static Product byId(String id) => current.firstWhere((p) => p.id == id);
+  static List<Product> inCategory(Category c) => current.where((p) => p.categories.contains(c)).toList();
 
   static const baskets = [
     Basket(

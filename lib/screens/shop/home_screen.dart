@@ -78,7 +78,7 @@ class HomeScreen extends StatelessWidget {
               ),
               SectionHeader('Fresh picks', action: 'See all', onAction: () => shell.goTab(1)),
             ]).expand((w) => [w, const SizedBox(height: 22)]),
-            const ProductGrid(products: Catalog.freshPicks, heroScope: 'home', startMs: 600),
+            ProductGrid(products: Catalog.freshPicksCurrent, heroScope: 'home', startMs: 600),
           ],
         ),
       ),

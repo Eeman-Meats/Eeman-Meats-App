@@ -76,7 +76,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final hasQuery = q.isNotEmpty;
-    final matches = Catalog.all.where((p) => p.matches(q)).toList();
+    final matches = Catalog.current.where((p) => p.matches(q)).toList();
     final results = app.filters.apply(matches);
 
     return Scaffold(
@@ -268,7 +268,7 @@ class _Discover extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        for (final (i, p) in Catalog.trending.indexed)
+        for (final (i, p) in Catalog.trendingCurrent.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Entrance(
@@ -348,7 +348,7 @@ class _Results extends StatelessWidget {
   List<String> _suggestions() {
     final s = query.toLowerCase();
     final out = <String>{};
-    for (final p in Catalog.all) {
+    for (final p in Catalog.current) {
       if (p.name.toLowerCase().contains(s)) out.add(p.name.toLowerCase());
       for (final k in p.keywords) {
         if (k.contains(s) && k != s) out.add(k);
@@ -702,7 +702,7 @@ class _FiltersSheetState extends State<FiltersSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final count = _f.apply(Catalog.all.where((p) => p.matches(widget.query))).length;
+    final count = _f.apply(Catalog.current.where((p) => p.matches(widget.query))).length;
     Widget label(String t) => Text(t, style: ts(15, w: W.black, ls: -0.2));
     return Padding(
       padding: EdgeInsets.fromLTRB(24, 12, 24, 24 + MediaQuery.paddingOf(context).bottom),
