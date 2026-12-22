@@ -251,7 +251,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Text(p.name, style: ts(27, w: W.black, ls: -0.7)),
                       const SizedBox(height: 4),
                       Text(
-                        '${p.unit} · Example price and image',
+                        p.unit,
                         style: ts(14, w: W.medium, c: AppColors.muted),
                       ),
                     ],
@@ -347,7 +347,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(22)),
                               child: Row(
                                 children: [
-                                  ProduceTile(produce: r.art, tint: r.tint, size: 64, artSize: 48, heroTag: tag),
+                                  ProduceTile(produce: r.art, tint: r.tint, imageUrl: r.imageUrl, size: 64, artSize: 48, heroTag: tag),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(

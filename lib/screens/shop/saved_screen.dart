@@ -150,7 +150,7 @@ class _SavedRow extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(22), boxShadow: AppShadows.soft),
         child: Row(
           children: [
-            ProduceTile(produce: product.art, tint: product.tint, size: 68, artSize: 52, heroTag: tag),
+            ProduceTile(produce: product.art, tint: product.tint, imageUrl: product.imageUrl, size: 68, artSize: 52, heroTag: tag),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

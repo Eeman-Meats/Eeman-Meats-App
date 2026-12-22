@@ -287,7 +287,7 @@ class _CartRow extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(24), boxShadow: AppShadows.soft),
         child: Row(
           children: [
-            ProduceTile(produce: product.art, tint: product.tint, size: 76, artSize: 58, heroTag: tag),
+            ProduceTile(produce: product.art, tint: product.tint, imageUrl: product.imageUrl, size: 76, artSize: 58, heroTag: tag),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

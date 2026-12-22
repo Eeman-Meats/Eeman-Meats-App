@@ -46,7 +46,6 @@ class HomeScreen extends StatelessWidget {
                 ),
                 style: ts(30, w: W.black, ls: -0.8, lh: 36),
               ),
-              Text('Demo catalog: prices and images are illustrative.', style: ts(12, c: AppColors.muted)),
               const SearchLauncher(heroTag: 'search-home'),
               const OffalCarousel(),
               Text(

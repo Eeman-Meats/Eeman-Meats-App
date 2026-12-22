@@ -6,9 +6,9 @@ import 'models.dart';
 abstract final class Catalog {
   static List<Product> _remote = const [];
   static bool get hasRemote => _remote.isNotEmpty;
-  static List<Product> get current => hasRemote ? _remote : all;
-  static List<Product> get freshPicksCurrent => hasRemote ? _remote.take(4).toList() : freshPicks;
-  static List<Product> get trendingCurrent => hasRemote ? _remote.take(6).toList() : trending;
+  static List<Product> get current => _remote;
+  static List<Product> get freshPicksCurrent => _remote.take(4).toList();
+  static List<Product> get trendingCurrent => _remote.take(6).toList();
   static void installRemote(List<Product> products) => _remote = List.unmodifiable(products);
   static const wholeChicken = Product(
     id: 'wholeChicken',

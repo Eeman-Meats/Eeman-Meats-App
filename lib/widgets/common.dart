@@ -614,17 +614,18 @@ class PageDots extends StatelessWidget {
 
 /// Tinted rounded tile with a produce illustration.
 class ProduceTile extends StatelessWidget {
-  const ProduceTile({super.key, required this.produce, required this.tint, this.size = 76, this.artSize, this.radius = 18, this.heroTag});
+  const ProduceTile({super.key, required this.produce, required this.tint, this.size = 76, this.artSize, this.radius = 18, this.heroTag, this.imageUrl});
   final Produce produce;
   final Color tint;
   final double size;
   final double? artSize;
   final double radius;
   final Object? heroTag;
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
-    Widget art = ProduceArt(produce, size: artSize ?? size * 0.76);
+    Widget art = ProduceArt(produce, size: artSize ?? size * 0.76, imageUrl: imageUrl);
     if (heroTag != null) art = Hero(tag: heroTag!, child: art);
     return Container(
       width: size,

@@ -290,7 +290,7 @@ class _Discover extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      ProduceTile(produce: p.art, tint: p.tint, size: 40, artSize: 32, radius: 12, heroTag: 'art-trend-${p.id}'),
+                      ProduceTile(produce: p.art, tint: p.tint, imageUrl: p.imageUrl, size: 40, artSize: 32, radius: 12, heroTag: 'art-trend-${p.id}'),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
