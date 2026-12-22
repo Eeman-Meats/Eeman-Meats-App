@@ -4,9 +4,10 @@ import 'package:flutter/widgets.dart';
 enum Produce { chicken, mutton, lamb, offal, mixedCuts, muttonChops, liver, wholeChicken, chickenPieces }
 
 class ProduceArt extends StatelessWidget {
-  const ProduceArt(this.produce, {super.key, this.size = 120});
+  const ProduceArt(this.produce, {super.key, this.size = 120, this.imageUrl});
   final Produce produce;
   final double size;
+  final String? imageUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +22,9 @@ class ProduceArt extends StatelessWidget {
       Produce.wholeChicken => 'chicken-photo.jpg',
       Produce.chickenPieces => 'chicken-photo.jpg',
     };
+    if (imageUrl != null && imageUrl!.isNotEmpty) {
+      return Image.network(imageUrl!, width: size, height: size, fit: BoxFit.contain, errorBuilder: (_, _, _) => Image.asset('assets/meats/$asset', width: size, height: size, fit: BoxFit.contain, excludeFromSemantics: true));
+    }
     return Image.asset('assets/meats/$asset', width: size, height: size, fit: BoxFit.contain, excludeFromSemantics: true);
   }
 }

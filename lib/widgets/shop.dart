@@ -40,7 +40,7 @@ class ProductCard extends StatelessWidget {
               child: Stack(
                 children: [
                   Center(
-                    child: Hero(tag: heroTag, child: ProduceArt(product.art, size: 96)),
+                    child: Hero(tag: heroTag, child: ProduceArt(product.art, size: 96, imageUrl: product.imageUrl)),
                   ),
                   if (OrderRules.isOffal(product))
                     const Positioned(

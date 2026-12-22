@@ -51,6 +51,7 @@ class Product {
     this.keywords = const [],
     this.popularity = 50,
     this.customizationOptions = const [],
+    this.imageUrl,
   });
 
   final String id;
@@ -68,6 +69,7 @@ class Product {
   final List<String> keywords;
   final int popularity;
   final List<String> customizationOptions;
+  final String? imageUrl;
 
   bool matches(String q) {
     final s = q.trim().toLowerCase();

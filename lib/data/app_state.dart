@@ -127,6 +127,7 @@ class AppState extends ChangeNotifier {
       phone = session.phone ?? phoneNumber.trim();
       await _loadApiAddresses();
       await _loadApiProducts();
+      await _loadApiFavorites();
       await refreshOffalOverview();
       await _loadApiOrders();
       notifyListeners();
@@ -139,16 +140,28 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> _loadApiAddresses() async {
+    addresses.clear();
+    defaultAddress = '';
     try {
       final remote = await api.addresses();
-      if (remote.isEmpty) return;
       addresses
-        ..clear()
         ..addAll(remote.map((a) => Address(id: a.id, label: a.label, lines: a.lines, icon: 'pin', tint: AppColors.tintLeaf, color: AppColors.leafDark)));
-      defaultAddress = remote.firstWhere((a) => a.isDefault, orElse: () => remote.first).id;
+      if (remote.isNotEmpty) defaultAddress = remote.firstWhere((a) => a.isDefault, orElse: () => remote.first).id;
       notifyListeners();
     } on ApiException {
       // Keep the local presentation if the account endpoint is temporarily unavailable.
+    }
+  }
+
+  Future<void> _loadApiFavorites() async {
+    try {
+      final remote = await api.favorites();
+      favorites
+        ..clear()
+        ..addAll(remote.map((p) => p.id));
+      notifyListeners();
+    } on ApiException {
+      favorites.clear();
     }
   }
 
@@ -169,7 +182,7 @@ class AppState extends ChangeNotifier {
     final category = switch (p.category) { 'CHICKEN' => Category.chicken, 'LAMB' => Category.lamb, 'OFFAL' => Category.offal, _ => Category.mutton };
     final art = switch (category) { Category.chicken => Produce.chicken, Category.lamb => Produce.lamb, Category.offal => Produce.offal, Category.mutton => Produce.mutton };
     final tint = switch (category) { Category.chicken => AppColors.tintLemon, Category.lamb => AppColors.tintOrange, Category.offal => AppColors.tintMint, Category.mutton => AppColors.tintLime };
-    return Product(id: p.id, name: p.name, unit: p.unitLabel, price: p.pricePaise / 100, art: art, tint: tint, categories: {category}, description: p.description, keywords: p.name.toLowerCase().split(' '), customizationOptions: p.customizationOptions);
+    return Product(id: p.id, name: p.name, unit: p.unitLabel, price: p.pricePaise / 100, art: art, tint: tint, categories: {category}, description: p.description, keywords: p.name.toLowerCase().split(' '), customizationOptions: p.customizationOptions, imageUrl: p.imageUrl == null ? null : '${EemanApiClient.defaultBaseUrl.replaceAll('/api/v1', '')}${p.imageUrl}');
   }
 
   Future<void> _loadApiOrders() async {
@@ -385,11 +398,18 @@ class AppState extends ChangeNotifier {
   String lastPayment = 'Card';
 
   // ---- favorites ----
-  final Set<String> favorites = {'wholeChicken', 'muttonCuts', 'lambOffal', 'lambOffalCut', 'muttonChops'};
+  final Set<String> favorites = {};
   bool isFav(Product p) => favorites.contains(p.id);
-  void toggleFav(Product p) {
-    favorites.contains(p.id) ? favorites.remove(p.id) : favorites.add(p.id);
+  Future<void> toggleFav(Product p) async {
+    final wasFavorite = favorites.contains(p.id);
+    wasFavorite ? favorites.remove(p.id) : favorites.add(p.id);
     notifyListeners();
+    try {
+      if (wasFavorite) await api.removeFavorite(p.id); else await api.addFavorite(p.id);
+    } on ApiException {
+      wasFavorite ? favorites.add(p.id) : favorites.remove(p.id);
+      notifyListeners();
+    }
   }
 
   // ---- search ----
@@ -450,7 +470,7 @@ class AppState extends ChangeNotifier {
     ),
   ];
   String defaultAddress = 'home';
-  Address get currentAddress => addresses.firstWhere((a) => a.id == defaultAddress, orElse: () => addresses.first);
+  Address get currentAddress => addresses.firstWhere((a) => a.id == defaultAddress, orElse: () => const Address(id: '', label: 'Add address', lines: 'No saved delivery address', icon: 'pin', tint: AppColors.tintLeaf, color: AppColors.leafDark));
 
   void setDefaultAddress(String id) {
     defaultAddress = id;

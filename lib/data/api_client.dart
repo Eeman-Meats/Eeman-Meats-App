@@ -90,7 +90,8 @@ class ApiOffalOverview {
 }
 
 class EemanApiClient {
-  EemanApiClient({http.Client? client, String? baseUrl}) : _client = client ?? http.Client(), baseUrl = baseUrl ?? const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.hextorq.tech/eeman-meats/api/v1');
+  static const defaultBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://api.hextorq.tech/eeman-meats/api/v1');
+  EemanApiClient({http.Client? client, String? baseUrl}) : _client = client ?? http.Client(), baseUrl = baseUrl ?? defaultBaseUrl;
   final http.Client _client;
   final String baseUrl;
   String? _token;
@@ -148,6 +149,13 @@ class EemanApiClient {
     final payload = await _request('GET', '/account/addresses');
     return ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiAddress.fromJson(item as Map<String, dynamic>)).toList();
   }
+
+  Future<List<ApiProduct>> favorites() async {
+    final payload = await _request('GET', '/account/favorites');
+    return ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiProduct.fromJson(item as Map<String, dynamic>)).toList();
+  }
+  Future<void> addFavorite(String productId) async => _request('PUT', '/account/favorites/$productId');
+  Future<void> removeFavorite(String productId) async => _request('DELETE', '/account/favorites/$productId');
 
   Future<ApiAddress> createAddress({required String label, required String recipient, required String phone, required String line1, required String city, required String postalCode}) async {
     final payload = await _request('POST', '/account/addresses', body: {'label': label, 'recipient': recipient, 'phone': phone, 'line1': line1, 'city': city, 'postalCode': postalCode, 'isDefault': true});

@@ -151,7 +151,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             phase: i * 0.33,
                             child: Transform.rotate(
                               angle: figmaRot(m.$4),
-                              child: ProduceArt(p.art, size: m.$3),
+                            child: ProduceArt(p.art, size: m.$3, imageUrl: p.imageUrl),
                             ),
                           ),
                         ),
@@ -164,7 +164,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         child: Bob(
                           amplitude: 6,
                           period: const Duration(milliseconds: 3400),
-                          child: Hero(tag: widget.args.heroTag, child: ProduceArt(p.art, size: 240)),
+                      child: Hero(tag: widget.args.heroTag, child: ProduceArt(p.art, size: 240, imageUrl: p.imageUrl)),
                         ),
                       ),
                     ),
