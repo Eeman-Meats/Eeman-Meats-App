@@ -86,8 +86,8 @@ class ProductCard extends StatelessWidget {
                 children: [
                   Text(
                     product.name,
-                    style: ts(15, w: W.bold),
-                    maxLines: 1,
+                    style: ts(13, w: W.bold, lh: 17),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),

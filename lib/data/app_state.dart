@@ -58,7 +58,11 @@ void sortList(List<Product> list, SortBy sort) {
 
 /// All app state in one notifier — cart, favorites, profile, preferences.
 class AppState extends ChangeNotifier {
-  AppState({DateTime Function()? clock, EemanApiClient? apiClient}) : _clock = clock ?? DateTime.now, api = apiClient ?? EemanApiClient();
+  AppState({DateTime Function()? clock, EemanApiClient? apiClient}) : _clock = clock ?? DateTime.now, api = apiClient ?? EemanApiClient() {
+    // Catalogue is public and must be available before sign-in so the shop
+    // never falls back to the small presentation/demo list.
+    _loadApiProducts();
+  }
   final DateTime Function() _clock;
   final EemanApiClient api;
   final Map<String, String> _apiProductIds = {};
