@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../core/vector_art.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
+import '../../data/location_service.dart';
 import '../../widgets/common.dart';
 import '../../widgets/shop.dart';
 
@@ -210,6 +211,8 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
   final _street = TextEditingController();
   final _city = TextEditingController(text: 'Chennai');
   final _postalCode = TextEditingController(text: '600001');
+  final _search = TextEditingController();
+  bool _locating = false;
 
   @override
   void dispose() {
@@ -217,7 +220,45 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
     _street.dispose();
     _city.dispose();
     _postalCode.dispose();
+    _search.dispose();
     super.dispose();
+  }
+
+  Future<void> _useCurrentLocation() async {
+    setState(() => _locating = true);
+    try {
+      final location = await LocationService.current();
+      if (!mounted) return;
+      _street.text = location.street;
+      _city.text = location.city;
+      _postalCode.text = location.postalCode;
+      showToast(context, 'Current location detected');
+    } on LocationException catch (error) {
+      if (mounted) showToast(context, error.message);
+    } catch (_) {
+      if (mounted) showToast(context, 'Unable to detect your location. Enter it manually.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _searchLocation() async {
+    if (_search.text.trim().isEmpty) return;
+    setState(() => _locating = true);
+    try {
+      final location = await LocationService.search(_search.text);
+      if (!mounted) return;
+      _street.text = location.street;
+      _city.text = location.city;
+      _postalCode.text = location.postalCode;
+      showToast(context, 'Location found');
+    } on LocationException catch (error) {
+      if (mounted) showToast(context, error.message);
+    } catch (_) {
+      if (mounted) showToast(context, 'No matching location found.');
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
   }
 
   Future<void> _save() async {
@@ -245,6 +286,12 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
         const SizedBox(height: 16),
         Text('New address', style: ts(22, w: W.black)),
         const SizedBox(height: 16),
+        PrimaryButton(label: _locating ? 'Detecting location…' : 'Use current location', onTap: _locating ? null : _useCurrentLocation),
+        const SizedBox(height: 10),
+        AppTextField(icon: AppIcon.search, hint: 'Search an address or landmark', controller: _search, textInputAction: TextInputAction.search, onSubmitted: (_) => _searchLocation()),
+        const SizedBox(height: 8),
+        Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _locating ? null : _searchLocation, child: const Text('Search location'))),
+        const SizedBox(height: 8),
         AppTextField(
           icon: AppIcon.pencil,
           hint: 'Label (e.g. Gym, Studio)',

@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Eeman Meats</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Eeman Meats uses your location to find and save your delivery address.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
