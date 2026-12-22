@@ -11,15 +11,15 @@ class ProduceArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final asset = switch (produce) {
-      Produce.chicken => 'chickenicon.png',
-      Produce.mutton => 'Mutton.png',
-      Produce.lamb => 'lambicon.png',
-      Produce.offal => 'lamboffal.png',
+      Produce.chicken => 'chicken-photo.jpg',
+      Produce.mutton => 'lamb-photo.jpg',
+      Produce.lamb => 'lamb-photo.jpg',
+      Produce.offal => 'offal-photo.jpg',
       Produce.mixedCuts => 'stuff.png',
-      Produce.muttonChops => 'Mutton.png',
-      Produce.liver => 'lamboffal.png',
-      Produce.wholeChicken => 'chickenicon2.png',
-      Produce.chickenPieces => 'chickenicon.png',
+      Produce.muttonChops => 'lamb-photo.jpg',
+      Produce.liver => 'offal-photo.jpg',
+      Produce.wholeChicken => 'chicken-photo.jpg',
+      Produce.chickenPieces => 'chicken-photo.jpg',
     };
     return Image.asset('assets/meats/$asset', width: size, height: size, fit: BoxFit.contain, excludeFromSemantics: true);
   }
