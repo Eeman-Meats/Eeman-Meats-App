@@ -92,6 +92,45 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (mounted) setState(() => _added = false);
   }
 
+  Future<void> _showSpecialRequest(BuildContext context) async {
+    final draft = TextEditingController(text: _noteController.text);
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(24, 16, 24, 24 + MediaQuery.viewInsetsOf(sheetContext).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            const SizedBox(height: 16),
+            Text('Special request', style: ts(21, w: W.black)),
+            const SizedBox(height: 6),
+            Text('Tell us how you would like this product prepared.', style: ts(13, c: AppColors.muted)),
+            const SizedBox(height: 14),
+            TextField(
+              controller: draft,
+              autofocus: true,
+              maxLength: 500,
+              maxLines: 4,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(hintText: 'For example: please cut into small pieces', filled: true, fillColor: AppColors.white, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)),
+            ),
+            const SizedBox(height: 8),
+            PrimaryButton(label: 'Save request', onTap: () => Navigator.pop(sheetContext, true)),
+          ],
+        ),
+      ),
+    );
+    if (save == true && mounted) {
+      _noteController.text = draft.text.trim();
+      AppScope.read(context).setProductNote(p, _noteController.text);
+      setState(() {});
+    }
+    draft.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -104,7 +143,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       body: Column(
         children: [
           SizedBox(
-            height: 392 + top * 0.5,
+            height: MediaQuery.sizeOf(context).height * 0.40,
             child: LayoutBuilder(
               builder: (context, c) {
                 final k = c.maxWidth / 390;
@@ -310,22 +349,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  Text('Special request for this product (optional)', style: ts(14, w: W.bold, c: AppColors.forest)),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _noteController,
-                    maxLength: 500,
-                    maxLines: 3,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      hintText: 'For example: please cut into small pieces',
-                      hintStyle: ts(13, c: AppColors.muted),
-                      filled: true,
-                      fillColor: AppColors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                      counterStyle: ts(11, c: AppColors.muted),
-                    ),
-                    onChanged: (value) => AppScope.read(context).setProductNote(p, value),
+                  OutlinedButton.icon(
+                    icon: const Ic(AppIcon.pencil, size: 17, color: AppColors.forest),
+                    label: Text(_noteController.text.trim().isEmpty ? 'Add special request' : 'Edit special request', style: ts(14, w: W.bold, c: AppColors.forest)),
+                    onPressed: () => _showSpecialRequest(context),
+                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14), side: const BorderSide(color: AppColors.leaf), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                   ),
                   if (related.isNotEmpty) ...[SectionHeader(OrderRules.isOffal(p) ? 'Top-selling offals' : 'Goes well with')],
                   if (related.isNotEmpty)

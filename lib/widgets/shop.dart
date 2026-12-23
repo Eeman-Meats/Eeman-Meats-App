@@ -55,6 +55,13 @@ class ProductCard extends StatelessWidget {
                       child: Pill('SALE', bg: AppColors.berry, fg: AppColors.white, size: 9, weight: W.black, ph: 8, pv: 4, ls: 0.8),
                     ),
                   Positioned(
+                    left: 8,
+                    bottom: 8,
+                    child: product.customizationOptions.isNotEmpty
+                        ? const Pill('CUSTOMIZABLE', bg: Color(0xFFFF8A3D), fg: AppColors.white, size: 8, weight: W.black, ph: 7, pv: 4, ls: 0.4)
+                        : const SizedBox.shrink(),
+                  ),
+                  Positioned(
                     right: 8,
                     top: 8,
                     child: Pressable(

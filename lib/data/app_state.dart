@@ -186,7 +186,15 @@ class AppState extends ChangeNotifier {
     final category = switch (p.category) { 'CHICKEN' => Category.chicken, 'LAMB' => Category.lamb, 'OFFAL' => Category.offal, _ => Category.mutton };
     final art = switch (category) { Category.chicken => Produce.chicken, Category.lamb => Produce.lamb, Category.offal => Produce.offal, Category.mutton => Produce.mutton };
     final tint = switch (category) { Category.chicken => AppColors.tintLemon, Category.lamb => AppColors.tintOrange, Category.offal => AppColors.tintMint, Category.mutton => AppColors.tintLime };
-    return Product(id: p.id, name: p.name, unit: p.unitLabel, price: p.pricePaise / 100, art: art, tint: tint, categories: {category}, description: p.description, keywords: p.name.toLowerCase().split(' '), customizationOptions: p.customizationOptions, imageUrl: p.imageUrl == null ? null : '${EemanApiClient.defaultBaseUrl.replaceAll('/api/v1', '')}${p.imageUrl}');
+    return Product(id: p.id, name: p.name, unit: p.unitLabel, price: p.pricePaise / 100, art: art, tint: tint, categories: {category}, description: p.description, keywords: p.name.toLowerCase().split(' '), customizationOptions: p.customizationOptions.isEmpty ? _fallbackCustomizationOptions(p.name) : p.customizationOptions, imageUrl: p.imageUrl == null ? null : '${EemanApiClient.defaultBaseUrl.replaceAll('/api/v1', '')}${p.imageUrl}');
+  }
+
+  List<String> _fallbackCustomizationOptions(String name) {
+    final value = name.toLowerCase();
+    if (value.contains('head') && !value.contains('chest')) return const ['Roasted', 'Not Roasted'];
+    if (value.contains('liver') || value.contains('boti') || value.contains('gizzard') || value.contains('neck')) return const ['Cut', 'Uncut'];
+    if (value.contains('shoulder') || value.contains('thigh') || value.contains('boneless') || value.contains('whole chicken') || value.contains('chest piece') || value.contains('back piece') || value.contains('normal mutton')) return const ['Small', 'Medium', 'Large', 'Extra Large'];
+    return const [];
   }
 
   Future<void> _loadApiOrders() async {
@@ -496,14 +504,6 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-  }
-
-  String _addressIcon(String label) {
-    final value = label.toLowerCase();
-    if (value.contains('home')) return 'home';
-    if (value.contains('work') || value.contains('office')) return 'work';
-    if (value.contains('parent') || value.contains('mom') || value.contains('dad')) return 'heart';
-    return 'pin';
   }
 
   Future<bool> updateAddress(Address address, {required String label, required String line1, required String city, required String postalCode, String? icon}) async {
