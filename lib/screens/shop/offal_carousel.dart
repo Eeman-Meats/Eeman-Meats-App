@@ -183,7 +183,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
                 detail: live == null ? 'Stock unavailable - delivery 10 AM-12 PM' : _stockDetail(live),
                 timerLabel: 'Closes in $countdown',
                 action: 'View product',
-                art: Hero(tag: tag, child: ProduceArt(product.art, size: 112)),
+                art: Hero(tag: tag, child: _LivelyArt(child: ProduceArt(product.art, size: 112), seed: i)),
                 onTap: () => Navigator.of(context).pushNamed(Routes.product, arguments: ProductArgs(product, tag)),
               );
             },
@@ -292,5 +292,48 @@ class _SaleCard extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// A subtle continuous motion keeps the sale cards feeling alive without
+/// making the product artwork hard to read or tap.
+class _LivelyArt extends StatefulWidget {
+  const _LivelyArt({required this.child, required this.seed});
+  final Widget child;
+  final int seed;
+
+  @override
+  State<_LivelyArt> createState() => _LivelyArtState();
+}
+
+class _LivelyArtState extends State<_LivelyArt> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: 2600 + (widget.seed % 3) * 350),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    child: widget.child,
+    builder: (context, child) {
+      final wave = Curves.easeInOut.transform(_controller.value);
+      final scale = 0.94 + wave * 0.08;
+      final y = (wave - 0.5) * -7;
+      final angle = (wave - 0.5) * 0.035;
+      return Transform.translate(
+        offset: Offset(0, y),
+        child: Transform.rotate(
+          angle: angle,
+          child: Transform.scale(scale: scale, child: child),
+        ),
+      );
+    },
   );
 }
