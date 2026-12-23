@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../app/routes.dart';
 import 'sign_up_screen.dart';
@@ -8,6 +9,7 @@ import '../../core/motion.dart';
 import '../../core/produce.dart';
 import '../../core/svg_path.dart';
 import '../../core/theme.dart';
+import '../../data/location_service.dart';
 import '../../widgets/common.dart';
 
 /// 01 · Onboarding — three swipeable pages (Fresh groceries · Local farms ·
@@ -21,6 +23,14 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pc = PageController();
   int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      LocationService.requestPermissionOnLaunch().catchError((_) => LocationPermission.denied);
+    });
+  }
 
   static const _pages = [
     _PageData(

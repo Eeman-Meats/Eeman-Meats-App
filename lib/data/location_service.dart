@@ -10,6 +10,18 @@ class DetectedLocation {
 
 class LocationService {
   static final _geocoder = Geocoding();
+
+  /// Requests the Android/iOS location permission without reading a position.
+  /// This is used on first entry so address detection is ready when the user
+  /// reaches checkout; the actual GPS lookup still happens on demand.
+  static Future<LocationPermission> requestPermissionOnLaunch() async {
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    return permission;
+  }
+
   static Future<DetectedLocation> current() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       // Take the user directly to Android's location settings instead of
