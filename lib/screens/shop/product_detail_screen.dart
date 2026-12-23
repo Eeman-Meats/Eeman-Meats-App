@@ -370,7 +370,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           return Pressable(
                             onTap: () => Navigator.of(context).pushReplacementNamed(Routes.product, arguments: ProductArgs(r, tag)),
                             child: Container(
-                              width: 200,
+                              width: 238,
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(22)),
                               child: Row(
@@ -385,7 +385,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         Text(
                                           r.name,
                                           style: ts(14, w: W.bold),
-                                          maxLines: 1,
+                                          maxLines: 2,
+                                          softWrap: true,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         Text(
