@@ -19,11 +19,12 @@ class ApiSession {
 }
 
 class ApiAddress {
-  const ApiAddress({required this.id, required this.label, required this.recipient, required this.phone, required this.line1, this.line2, required this.city, required this.postalCode, this.instructions, required this.isDefault});
+  const ApiAddress({required this.id, required this.label, required this.recipient, required this.phone, required this.line1, this.line2, required this.city, required this.postalCode, this.instructions, required this.isDefault, this.icon = 'pin'});
   final String id, label, recipient, phone, line1, city, postalCode;
   final String? line2, instructions;
   final bool isDefault;
-  factory ApiAddress.fromJson(Map<String, dynamic> json) => ApiAddress(id: json['id'] as String, label: json['label'] as String, recipient: json['recipient'] as String, phone: json['phone'] as String, line1: json['line1'] as String, line2: json['line2'] as String?, city: json['city'] as String, postalCode: json['postalCode'] as String, instructions: json['instructions'] as String?, isDefault: json['isDefault'] as bool? ?? false);
+  final String icon;
+  factory ApiAddress.fromJson(Map<String, dynamic> json) => ApiAddress(id: json['id'] as String, label: json['label'] as String, recipient: json['recipient'] as String, phone: json['phone'] as String, line1: json['line1'] as String, line2: json['line2'] as String?, city: json['city'] as String, postalCode: json['postalCode'] as String, instructions: json['instructions'] as String?, isDefault: json['isDefault'] as bool? ?? false, icon: json['icon'] as String? ?? 'pin');
   String get lines => [line1, if (line2 != null && line2!.isNotEmpty) line2!, '$city · $postalCode'].join('\n');
 }
 
@@ -157,14 +158,14 @@ class EemanApiClient {
   Future<void> addFavorite(String productId) async => _request('PUT', '/account/favorites/$productId');
   Future<void> removeFavorite(String productId) async => _request('DELETE', '/account/favorites/$productId');
 
-  Future<ApiAddress> createAddress({required String label, required String recipient, required String phone, required String line1, required String city, required String postalCode}) async {
-    final payload = await _request('POST', '/account/addresses', body: {'label': label, 'recipient': recipient, 'phone': phone, 'line1': line1, 'city': city, 'postalCode': postalCode, 'isDefault': true});
+  Future<ApiAddress> createAddress({required String label, required String icon, required String recipient, required String phone, required String line1, required String city, required String postalCode}) async {
+    final payload = await _request('POST', '/account/addresses', body: {'label': label, 'icon': icon, 'recipient': recipient, 'phone': phone, 'line1': line1, 'city': city, 'postalCode': postalCode, 'isDefault': true});
     return ApiAddress.fromJson(payload['data'] as Map<String, dynamic>);
   }
 
-  Future<ApiAddress> updateAddress(String id, {required String label, required String recipient, required String phone, required String line1, required String city, required String postalCode, bool? isDefault}) async {
+  Future<ApiAddress> updateAddress(String id, {required String label, required String icon, required String recipient, required String phone, required String line1, required String city, required String postalCode, bool? isDefault}) async {
     final payload = await _request('PATCH', '/account/addresses/$id', body: {
-      'label': label, 'recipient': recipient, 'phone': phone, 'line1': line1,
+      'label': label, 'icon': icon, 'recipient': recipient, 'phone': phone, 'line1': line1,
       'city': city, 'postalCode': postalCode, if (isDefault != null) 'isDefault': isDefault,
     });
     return ApiAddress.fromJson(payload['data'] as Map<String, dynamic>);

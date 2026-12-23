@@ -149,7 +149,7 @@ class AppState extends ChangeNotifier {
     try {
       final remote = await api.addresses();
       addresses
-        ..addAll(remote.map((a) => Address(id: a.id, label: a.label, lines: a.lines, icon: _addressIcon(a.label), tint: AppColors.tintLeaf, color: AppColors.leafDark, recipient: a.recipient, phone: a.phone, line1: a.line1, city: a.city, postalCode: a.postalCode)));
+        ..addAll(remote.map((a) => Address(id: a.id, label: a.label, lines: a.lines, icon: a.icon, tint: AppColors.tintLeaf, color: AppColors.leafDark, recipient: a.recipient, phone: a.phone, line1: a.line1, city: a.city, postalCode: a.postalCode)));
       if (remote.isNotEmpty) defaultAddress = remote.firstWhere((a) => a.isDefault, orElse: () => remote.first).id;
       notifyListeners();
     } on ApiException {
@@ -484,10 +484,10 @@ class AppState extends ChangeNotifier {
   Future<bool> addAddress(String label, String lines, {String city = 'Chennai', String postalCode = '600001', String icon = 'pin'}) async {
     if (!authenticated) return false;
     try {
-      final created = await api.createAddress(label: label, recipient: name, phone: phone, line1: lines, city: city, postalCode: postalCode);
+      final created = await api.createAddress(label: label, icon: icon, recipient: name, phone: phone, line1: lines, city: city, postalCode: postalCode);
       addresses
         ..removeWhere((address) => address.id == defaultAddress && !RegExp(r'^[0-9a-f-]{36}$', caseSensitive: false).hasMatch(address.id))
-        ..add(Address(id: created.id, label: created.label, lines: created.lines, icon: icon, tint: AppColors.tintLemon, color: AppColors.gold, recipient: created.recipient, phone: created.phone, line1: created.line1, city: created.city, postalCode: created.postalCode));
+        ..add(Address(id: created.id, label: created.label, lines: created.lines, icon: created.icon, tint: AppColors.tintLemon, color: AppColors.gold, recipient: created.recipient, phone: created.phone, line1: created.line1, city: created.city, postalCode: created.postalCode));
       defaultAddress = created.id;
       notifyListeners();
       return true;
@@ -509,9 +509,9 @@ class AppState extends ChangeNotifier {
   Future<bool> updateAddress(Address address, {required String label, required String line1, required String city, required String postalCode, String? icon}) async {
     if (!authenticated) return false;
     try {
-      final updated = await api.updateAddress(address.id, label: label, recipient: address.recipient.isEmpty ? name : address.recipient, phone: address.phone.isEmpty ? phone : address.phone, line1: line1, city: city, postalCode: postalCode);
+      final updated = await api.updateAddress(address.id, label: label, icon: icon ?? address.icon, recipient: address.recipient.isEmpty ? name : address.recipient, phone: address.phone.isEmpty ? phone : address.phone, line1: line1, city: city, postalCode: postalCode);
       final index = addresses.indexWhere((item) => item.id == address.id);
-      if (index >= 0) addresses[index] = Address(id: updated.id, label: updated.label, lines: updated.lines, icon: icon ?? address.icon, tint: address.tint, color: address.color, recipient: updated.recipient, phone: updated.phone, line1: updated.line1, city: updated.city, postalCode: updated.postalCode);
+      if (index >= 0) addresses[index] = Address(id: updated.id, label: updated.label, lines: updated.lines, icon: updated.icon, tint: address.tint, color: address.color, recipient: updated.recipient, phone: updated.phone, line1: updated.line1, city: updated.city, postalCode: updated.postalCode);
       notifyListeners();
       return true;
     } on ApiException catch (error) {
