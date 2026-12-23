@@ -32,7 +32,10 @@ class AddressesScreen extends StatelessWidget {
   };
 
   Future<void> _add(BuildContext context) =>
-      showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const _NewAddressSheet());
+      showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const _AddressSheet());
+
+  Future<void> _edit(BuildContext context, Address address) =>
+      showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => _AddressSheet(initial: address));
 
   @override
   Widget build(BuildContext context) {
@@ -101,6 +104,8 @@ class AddressesScreen extends StatelessWidget {
                     selected: a.id == app.defaultAddress,
                     icon: _icon(a.icon),
                     onTap: () => app.setDefaultAddress(a.id),
+                    onEdit: () => _edit(context, a),
+                    onDelete: () => _delete(context, a),
                   ),
                 ),
               ),
@@ -133,14 +138,33 @@ class AddressesScreen extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _delete(BuildContext context, Address address) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete address?'),
+        content: Text('Remove “${address.label}” from your saved addresses?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton.tonal(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Delete')),
+        ],
+      ),
+    ) ?? false;
+    if (!confirmed || !context.mounted) return;
+    final ok = await AppScope.read(context).deleteAddress(address.id);
+    if (context.mounted && !ok) showToast(context, AppScope.read(context).authError ?? 'Unable to delete address');
+  }
 }
 
 class _AddressCard extends StatelessWidget {
-  const _AddressCard({required this.address, required this.selected, required this.icon, required this.onTap});
+  const _AddressCard({required this.address, required this.selected, required this.icon, required this.onTap, required this.onEdit, required this.onDelete});
   final Address address;
   final bool selected;
   final AppIcon icon;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) => Pressable(
@@ -188,8 +212,13 @@ class _AddressCard extends StatelessWidget {
               RadioDot(selected: selected),
               const SizedBox(height: 14),
               Pressable(
-                onTap: () => showToast(context, 'Editing ${address.label}'),
-                child: const Ic(AppIcon.pencil, size: 16, color: AppColors.muted),
+                onTap: onEdit,
+                child: const Ic(AppIcon.pencil, size: 17, color: AppColors.forest),
+              ),
+              const SizedBox(height: 10),
+              Pressable(
+                onTap: onDelete,
+                child: const Ic(AppIcon.trash, size: 17, color: AppColors.berry),
               ),
             ],
           ),
@@ -200,19 +229,23 @@ class _AddressCard extends StatelessWidget {
 }
 
 /// Owns its controllers so they outlive the sheet's closing animation.
-class _NewAddressSheet extends StatefulWidget {
-  const _NewAddressSheet();
+class _AddressSheet extends StatefulWidget {
+  const _AddressSheet({this.initial});
+  final Address? initial;
   @override
-  State<_NewAddressSheet> createState() => _NewAddressSheetState();
+  State<_AddressSheet> createState() => _AddressSheetState();
 }
 
-class _NewAddressSheetState extends State<_NewAddressSheet> {
+class _AddressSheetState extends State<_AddressSheet> {
   final _label = TextEditingController();
   final _street = TextEditingController();
   final _city = TextEditingController(text: 'Chennai');
   final _postalCode = TextEditingController(text: '600001');
   final _search = TextEditingController();
   bool _locating = false;
+  String _iconKey = 'pin';
+
+  bool get _editing => widget.initial != null;
 
   @override
   void dispose() {
@@ -222,6 +255,19 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
     _postalCode.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final address = widget.initial;
+    if (address != null) {
+      _label.text = address.label;
+      _street.text = address.line1;
+      _city.text = address.city;
+      _postalCode.text = address.postalCode;
+      _iconKey = address.icon;
+    }
   }
 
   Future<void> _useCurrentLocation() async {
@@ -266,7 +312,11 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
       showToast(context, 'Add a street address first');
       return;
     }
-    final saved = await AppScope.read(context).addAddress(_label.text.trim().isEmpty ? 'New place' : _label.text.trim(), _street.text.trim(), city: _city.text.trim(), postalCode: _postalCode.text.trim());
+    final app = AppScope.read(context);
+    final label = _label.text.trim().isEmpty ? 'New place' : _label.text.trim();
+    final saved = _editing
+        ? await app.updateAddress(widget.initial!, label: label, line1: _street.text.trim(), city: _city.text.trim(), postalCode: _postalCode.text.trim(), icon: _iconKey)
+        : await app.addAddress(label, _street.text.trim(), city: _city.text.trim(), postalCode: _postalCode.text.trim(), icon: _iconKey);
     if (!mounted) return;
     if (!saved) {
       showToast(context, AppScope.read(context).authError ?? 'Unable to save address');
@@ -284,7 +334,7 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
       children: [
         const SheetHandle(),
         const SizedBox(height: 16),
-        Text('New address', style: ts(22, w: W.black)),
+        Text(_editing ? 'Edit address' : 'New address', style: ts(22, w: W.black)),
         const SizedBox(height: 16),
         PrimaryButton(label: _locating ? 'Detecting location…' : 'Use current location', onTap: _locating ? null : _useCurrentLocation),
         const SizedBox(height: 10),
@@ -292,6 +342,16 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
         const SizedBox(height: 8),
         Align(alignment: Alignment.centerRight, child: TextButton(onPressed: _locating ? null : _searchLocation, child: const Text('Search location'))),
         const SizedBox(height: 8),
+        Text('Address type', style: ts(13, w: W.bold, c: AppColors.muted)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final option in [('home', AppIcon.home, 'Home'), ('work', AppIcon.briefcase, 'Work'), ('pin', AppIcon.pin, 'Other')])
+              ChoiceChip(label: Text(option.$3), avatar: Ic(option.$2, size: 16), selected: _iconKey == option.$1, onSelected: (_) => setState(() => _iconKey = option.$1)),
+          ],
+        ),
+        const SizedBox(height: 10),
         AppTextField(
           icon: AppIcon.pencil,
           hint: 'Label (e.g. Gym, Studio)',
@@ -316,7 +376,7 @@ class _NewAddressSheetState extends State<_NewAddressSheet> {
           ],
         ),
         const SizedBox(height: 18),
-        PrimaryButton(label: 'Save address', onTap: _save),
+        PrimaryButton(label: _editing ? 'Update address' : 'Save address', onTap: _save),
       ],
     ),
   );

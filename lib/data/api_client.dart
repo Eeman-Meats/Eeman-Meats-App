@@ -162,6 +162,16 @@ class EemanApiClient {
     return ApiAddress.fromJson(payload['data'] as Map<String, dynamic>);
   }
 
+  Future<ApiAddress> updateAddress(String id, {required String label, required String recipient, required String phone, required String line1, required String city, required String postalCode, bool? isDefault}) async {
+    final payload = await _request('PATCH', '/account/addresses/$id', body: {
+      'label': label, 'recipient': recipient, 'phone': phone, 'line1': line1,
+      'city': city, 'postalCode': postalCode, if (isDefault != null) 'isDefault': isDefault,
+    });
+    return ApiAddress.fromJson(payload['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> deleteAddress(String id) async => _request('DELETE', '/account/addresses/$id');
+
   Future<ApiOrder> createCodOrder({required String addressId, required List<Map<String, dynamic>> items, String? note, required String idempotencyKey}) async {
     final payload = await _request('POST', '/orders', extraHeaders: {'Idempotency-Key': idempotencyKey}, body: {'addressId': addressId, 'items': items, 'paymentMethod': 'CASH_ON_DELIVERY', if (note != null && note.trim().isNotEmpty) 'note': note.trim()});
     return ApiOrder.fromJson(payload['data'] as Map<String, dynamic>);

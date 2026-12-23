@@ -79,13 +79,14 @@ class Product {
 }
 
 class Address {
-  const Address({required this.id, required this.label, required this.lines, required this.icon, required this.tint, required this.color});
+  const Address({required this.id, required this.label, required this.lines, required this.icon, required this.tint, required this.color, this.recipient = '', this.phone = '', this.line1 = '', this.city = '', this.postalCode = ''});
   final String id;
   final String label;
   final String lines;
   final String icon; // home | work | heart
   final Color tint;
   final Color color;
+  final String recipient, phone, line1, city, postalCode;
 }
 
 enum OrderStatus { packing, delivered }
