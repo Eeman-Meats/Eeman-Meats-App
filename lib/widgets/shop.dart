@@ -25,6 +25,9 @@ class ProductCard extends StatelessWidget {
     final app = AppScope.of(context);
     final fav = app.isFav(product);
     final q = app.qty(product);
+    final isOffal = OrderRules.isOffal(product);
+    final offalStatus = isOffal ? app.offalStatus(product) : '';
+    final offalCanAdd = offalStatus == 'AVAILABLE' && OrderRules.offalOpen(app.now);
     return Pressable(
       scale: 0.97,
       onTap: () => Navigator.of(context).pushNamed(Routes.product, arguments: ProductArgs(product, heroTag)),
@@ -42,11 +45,11 @@ class ProductCard extends StatelessWidget {
                   Center(
                     child: Hero(tag: heroTag, child: ProduceArt(product.art, size: 96, imageUrl: product.imageUrl)),
                   ),
-                  if (OrderRules.isOffal(product))
-                    const Positioned(
+                  if (isOffal)
+                    Positioned(
                       left: 8,
                       top: 8,
-                      child: Pill('UNAVAILABLE', bg: AppColors.white, fg: AppColors.ink, size: 9, ph: 7, pv: 4),
+                      child: Pill(offalStatus == 'SOLD_OUT' ? 'SOLD OUT' : offalStatus == 'AVAILABLE' ? '${app.liveOffalFor(product)?.remaining ?? 0} LEFT' : offalStatus, bg: AppColors.white, fg: AppColors.ink, size: 9, ph: 7, pv: 4),
                     ),
                   if (product.oldPrice != null && !OrderRules.isOffal(product))
                     const Positioned(
@@ -119,7 +122,7 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                   Pressable(
-                    onTap: OrderRules.isOffal(product)
+                    onTap: isOffal && !offalCanAdd
                         ? null
                         : () {
                             if (!app.add(product)) {
@@ -139,7 +142,7 @@ class ProductCard extends StatelessWidget {
                       height: 38,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: OrderRules.isOffal(product) ? AppColors.line : (q > 0 ? AppColors.lime : AppColors.forest),
+                        color: isOffal && !offalCanAdd ? AppColors.line : (q > 0 ? AppColors.lime : AppColors.forest),
                         borderRadius: BorderRadius.circular(13),
                       ),
                       child: AnimatedSwitcher(

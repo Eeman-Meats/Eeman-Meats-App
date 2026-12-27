@@ -136,6 +136,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final app = AppScope.of(context);
     final inCart = app.qty(p);
     final fav = app.isFav(p);
+    final isOffal = OrderRules.isOffal(p);
+    final stockStatus = isOffal ? app.offalStatus(p) : '';
+    final offalCanAdd = stockStatus == 'AVAILABLE' && OrderRules.offalOpen(app.now);
+    final stockMessage = stockStatus == 'AVAILABLE' ? '${app.liveOffalFor(p)?.remaining ?? 0} pieces available' : stockStatus == 'SOLD_OUT' ? 'Sold out for today' : stockStatus == 'CLOSED' ? 'Offal orders are closed' : AppState.offalStockUnavailable;
     final top = MediaQuery.paddingOf(context).top;
     final related = OrderRules.isOffal(p) ? _recommendations : Catalog.current.where((o) => o.id != p.id && o.categories.intersection(p.categories).isNotEmpty).take(4).toList();
 
@@ -281,7 +285,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   if (OrderRules.isOffal(p))
                     Text(
-                      AppState.offalStockUnavailable,
+                      stockMessage,
                       style: ts(13, w: W.bold, c: AppColors.berry),
                     ),
                   Column(
@@ -416,11 +420,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 delay: const Duration(milliseconds: 600),
                 offset: const Offset(0, 30),
                 child: PrimaryButton(
-                  label: OrderRules.isOffal(p)
-                      ? 'Currently unavailable'
+                  label: isOffal && !offalCanAdd
+                      ? (stockStatus == 'SOLD_OUT' ? 'Sold out' : stockStatus == 'AVAILABLE' || stockStatus == 'CLOSED' ? 'Offal orders closed' : 'Currently unavailable')
                       : (_added ? 'Added to cart' : '${inCart > 0 ? 'Update cart' : 'Add to cart'}  -  ${money(p.price * _qty)}'),
                   done: _added,
-                  onTap: OrderRules.isOffal(p) ? null : _addToCart,
+                  onTap: isOffal && !offalCanAdd ? null : _addToCart,
                 ),
               ),
             ),

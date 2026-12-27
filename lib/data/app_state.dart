@@ -74,6 +74,11 @@ class AppState extends ChangeNotifier {
   // Offal stock must come from an authoritative shared inventory service.
   // Until connected, never show a fabricated quantity or accept an order.
   static const offalStockUnavailable = 'Offal stock is currently unavailable. Please check back later.';
+  String offalStatus(Product product) {
+    if (_offalOverview == null) return 'UNAVAILABLE';
+    if (!_offalOverview!.open) return 'CLOSED';
+    return liveOffalFor(product)?.status ?? 'UNAVAILABLE';
+  }
   String? get checkoutError {
     final products = cartItems.map((e) => e.key).toList();
     return OrderRules.checkoutError(products, now) ?? (products.any(OrderRules.isOffal) ? _offalCartError() : null);
@@ -233,7 +238,7 @@ class AppState extends ChangeNotifier {
 
   ApiOffalItem? liveOffalFor(Product product) {
     for (final item in _offalOverview?.products ?? const <ApiOffalItem>[]) {
-      if (item.name.trim().toLowerCase() == product.name.trim().toLowerCase()) return item;
+      if (item.id == product.id) return item;
     }
     return null;
   }

@@ -15,7 +15,7 @@ import '../../data/models.dart';
 import '../../data/order_rules.dart';
 import '../../widgets/common.dart';
 
-/// One daily offal sale, based on India time. Inventory is not yet connected.
+/// Prominent daily offal sale with live inventory.
 class OffalCarousel extends StatefulWidget {
   const OffalCarousel({super.key});
 
@@ -24,12 +24,10 @@ class OffalCarousel extends StatefulWidget {
 }
 
 class _OffalCarouselState extends State<OffalCarousel> {
-  final _pages = PageController(keepPage: false);
+  final _strip = ScrollController();
   Timer? _clock;
   Timer? _advance;
   Timer? _refreshTimer;
-  int _page = 0;
-  bool? _wasOpen;
   ApiOffalOverview? _overview;
   bool _refreshing = false;
   WebSocketChannel? _liveChannel;
@@ -44,21 +42,23 @@ class _OffalCarouselState extends State<OffalCarousel> {
       if (mounted) setState(() {});
     });
     _advance = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!mounted || !_pages.hasClients || !OrderRules.offalOpen(AppScope.read(context).now)) return;
-      final count = Catalog.inCategory(Category.offal).length;
-      if (count > 1) {
-        _pages.animateToPage((_page + 1) % count, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
-      }
+      if (!mounted || !_strip.hasClients || MediaQuery.disableAnimationsOf(context)) return;
+      final max = _strip.position.maxScrollExtent;
+      if (max <= 0) return;
+      final next = _strip.offset >= max - 1 ? 0.0 : (_strip.offset + 124).clamp(0.0, max);
+      _strip.animateTo(next, duration: const Duration(milliseconds: 550), curve: Curves.easeInOut);
     });
     _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) => _refreshOverview());
   }
 
   Future<void> _refreshOverview() async {
-    if (!mounted || !AppScope.read(context).authenticated || _refreshing) return;
+    if (!mounted || _refreshing) return;
     _refreshing = true;
     try {
-      final overview = await AppScope.read(context).api.offalOverview();
-      AppScope.read(context).applyOffalOverview(overview);
+      final app = AppScope.read(context);
+      final overview = await app.api.offalOverview();
+      if (!mounted) return;
+      app.applyOffalOverview(overview);
       if (mounted) setState(() => _overview = overview);
     } catch (_) {
       // Keep the local presentation if the API is temporarily unavailable.
@@ -88,7 +88,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
     _refreshTimer?.cancel();
     _liveSubscription?.cancel();
     _liveChannel?.sink.close();
-    _pages.dispose();
+    _strip.dispose();
     super.dispose();
   }
 
@@ -147,12 +147,8 @@ class _OffalCarouselState extends State<OffalCarousel> {
     final open = _overview?.open ?? OrderRules.offalOpen(instant);
     final products = Catalog.inCategory(Category.offal);
     final liveProducts = _overview?.products ?? const <ApiOffalItem>[];
-    if (_wasOpen != open) {
-      _wasOpen = open;
-      _page = 0;
-    }
     final countdown = _countdown(instant, open);
-    if (!open || products.isEmpty || (_overview != null && liveProducts.isEmpty)) {
+    if (!open) {
       final beforeOpening = OrderRules.indiaTime(instant).hour < 6;
       return _SaleCard(
         title: 'Offal orders\nare closed',
@@ -164,34 +160,64 @@ class _OffalCarouselState extends State<OffalCarousel> {
         onTap: () => _showClosedDetails(context, instant),
       );
     }
-    return Column(
-      children: [
-        SizedBox(
-          height: 188,
-          child: PageView.builder(
-            key: const ValueKey('offal-open-pages'),
-            controller: _pages,
-            itemCount: _overview == null ? products.length : liveProducts.length,
-            onPageChanged: (page) => setState(() => _page = page),
-            itemBuilder: (context, i) {
-              final live = _overview == null ? null : liveProducts[i];
-              final product = live == null ? products[i] : products.firstWhere((p) => p.name.toLowerCase() == live.name.toLowerCase(), orElse: () => products.first);
-              final tag = 'offal-sale-${product.id}';
-              return _SaleCard(
-                title: product.name,
-                eyebrow: 'OFFAL TODAY',
-                detail: live == null ? 'Stock unavailable - delivery 10 AM-12 PM' : _stockDetail(live),
-                timerLabel: 'Closes in $countdown',
-                action: 'View product',
-                art: Hero(tag: tag, child: _LivelyArt(child: ProduceArt(product.art, size: 112), seed: i)),
-                onTap: () => Navigator.of(context).pushNamed(Routes.product, arguments: ProductArgs(product, tag)),
-              );
-            },
-          ),
-        ),
+    final byId = {for (final product in products) product.id: product};
+    final entries = liveProducts.where((item) => byId.containsKey(item.id)).toList();
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(26), boxShadow: AppShadows.soft),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.local_fire_department_rounded, color: AppColors.brand, size: 24),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Today’s fresh offals', style: ts(18, w: W.black))),
+          const Icon(Icons.access_time_rounded, color: AppColors.leaf, size: 16),
+          const SizedBox(width: 4),
+          Text(countdown, style: ts(12, w: W.black, c: AppColors.leaf)),
+        ]),
         const SizedBox(height: 10),
-        PageDots(count: _overview == null ? products.length : liveProducts.length, index: _page.clamp(0, (_overview == null ? products.length : liveProducts.length) - 1)),
-      ],
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: AppColors.tintLeaf, borderRadius: BorderRadius.circular(14)),
+          child: Text('Limited daily stock · Order by 9 AM for delivery today', style: ts(11, w: W.bold, c: AppColors.leafDark)),
+        ),
+        const SizedBox(height: 12),
+        if (entries.isEmpty)
+          Text('Stock is currently unavailable. Please check back shortly.', style: ts(12, c: AppColors.muted))
+        else
+          SizedBox(
+            height: 178,
+            child: ListView.separated(
+              controller: _strip,
+              scrollDirection: Axis.horizontal,
+              itemCount: entries.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final live = entries[index];
+                final product = byId[live.id]!;
+                final tag = 'offal-sale-${product.id}';
+                return Material(
+                  color: AppColors.cream,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.of(context).pushNamed(Routes.product, arguments: ProductArgs(product, tag)),
+                    child: SizedBox(width: 114, child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(child: Center(child: Hero(tag: tag, child: _LivelyArt(seed: index, child: ProduceArt(product.art, size: 86, imageUrl: product.imageUrl))))),
+                        const SizedBox(height: 4),
+                        Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(11, w: W.bold, lh: 14)),
+                        const SizedBox(height: 5),
+                        Text(_stockDetail(live), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10, w: W.black, c: AppColors.leafDark)),
+                      ]),
+                    )),
+                  ),
+                );
+              },
+            ),
+          ),
+      ]),
     );
   }
 
@@ -200,7 +226,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
     if (item.status == 'SOLD_OUT') return 'Sold out for today';
     final pieces = item.remaining == 1 ? '1 piece left' : '${item.remaining} pieces left';
     final activity = item.activity.recentUnits > 0 ? ' · Selling now' : '';
-    return '$pieces · Delivery 10 AM-12 PM$activity';
+    return '$pieces$activity';
   }
 }
 

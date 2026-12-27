@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:eeman_meats/core/svg_path.dart';
 import 'package:eeman_meats/core/motion.dart';
 import 'package:eeman_meats/data/app_state.dart';
+import 'package:eeman_meats/data/api_client.dart';
 import 'package:eeman_meats/data/catalog.dart';
 import 'package:eeman_meats/data/models.dart';
 import 'package:eeman_meats/data/order_rules.dart';
@@ -145,8 +146,8 @@ void main() {
     expect(find.textContaining('Opens today'), findsOneWidget);
     now = DateTime.utc(2026, 12, 15, 0, 30);
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('OFFAL TODAY'), findsWidgets);
-    expect(find.textContaining('Closes in'), findsWidgets);
+    expect(find.text('Today’s fresh offals'), findsOneWidget);
+    expect(find.textContaining('Limited daily stock'), findsOneWidget);
     now = DateTime.utc(2026, 12, 15, 3, 30);
     await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Opens tomorrow'), findsOneWidget);
@@ -154,6 +155,22 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.textContaining('Offal orders open every day'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('offal status reflects the latest authoritative stock', () {
+    final app = AppState(clock: () => DateTime.utc(2026, 12, 15, 1));
+    final product = Catalog.inCategory(Category.offal).first;
+    final instant = DateTime.utc(2026, 12, 15, 1);
+    ApiOffalOverview overview(String status, int? remaining) => ApiOffalOverview(
+      serverNow: instant, open: true, opensAt: instant, closesAt: instant.add(const Duration(hours: 1)),
+      products: [ApiOffalItem(id: product.id, name: product.name, pricePaise: 10000, unitLabel: 'piece', status: status, remaining: remaining,
+        activity: const ApiOffalActivity(orderCount: 0, unitsSold: 0, recentUnits: 0))],
+    );
+    expect(app.offalStatus(product), 'UNAVAILABLE');
+    app.applyOffalOverview(overview('AVAILABLE', 3));
+    expect(app.offalStatus(product), 'AVAILABLE');
+    app.applyOffalOverview(overview('SOLD_OUT', 0));
+    expect(app.offalStatus(product), 'SOLD_OUT');
   });
 
   testWidgets('animated totals use Indian rupees', (tester) async {

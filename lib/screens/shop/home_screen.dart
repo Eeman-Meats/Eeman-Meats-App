@@ -33,6 +33,7 @@ class HomeScreen extends StatelessWidget {
           children: [
             ...staggered(stepMs: 70, [
               _Header(app: app),
+              const OffalCarousel(),
               Text.rich(
                 TextSpan(
                   text: 'Hello ${app.firstName},\nwhat\'s ',
@@ -47,7 +48,6 @@ class HomeScreen extends StatelessWidget {
                 style: ts(30, w: W.black, ls: -0.8, lh: 36),
               ),
               const SearchLauncher(heroTag: 'search-home'),
-              const OffalCarousel(),
               Text(
                 'Regular cuts: order today for tomorrow. Offal: order 6-9 AM for delivery today. Delivery: 10 AM-12 PM.',
                 style: ts(13, w: W.semi, c: AppColors.leafDark),
