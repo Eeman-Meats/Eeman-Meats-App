@@ -186,7 +186,7 @@ class AppState extends ChangeNotifier {
     final category = switch (p.category) { 'CHICKEN' => Category.chicken, 'LAMB' => Category.lamb, 'OFFAL' => Category.offal, _ => Category.mutton };
     final art = switch (category) { Category.chicken => Produce.chicken, Category.lamb => Produce.lamb, Category.offal => Produce.offal, Category.mutton => Produce.mutton };
     final tint = switch (category) { Category.chicken => AppColors.tintLemon, Category.lamb => AppColors.tintOrange, Category.offal => AppColors.tintMint, Category.mutton => AppColors.tintLime };
-    return Product(id: p.id, name: p.name, unit: p.unitLabel, price: p.pricePaise / 100, art: art, tint: tint, categories: {category}, description: p.description, keywords: p.name.toLowerCase().split(' '), customizationOptions: p.customizationOptions.isEmpty ? _fallbackCustomizationOptions(p.name) : p.customizationOptions, imageUrl: p.imageUrl == null ? null : '${EemanApiClient.defaultBaseUrl.replaceAll('/api/v1', '')}${p.imageUrl}');
+    return Product(id: p.id, name: p.name, unit: p.unitLabel, price: p.pricePaise / 100, art: art, tint: tint, categories: {category}, description: p.description, keywords: p.name.toLowerCase().split(' '), customizationOptions: p.customizationOptions, customizationRequired: p.customizationRequired, specialRequestEnabled: p.specialRequestEnabled, imageUrl: p.imageUrl == null ? null : '${EemanApiClient.defaultBaseUrl.replaceAll('/api/v1', '')}${p.imageUrl}');
   }
 
   List<String> _fallbackCustomizationOptions(String name) {

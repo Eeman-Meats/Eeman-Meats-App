@@ -76,7 +76,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _addToCart() async {
     final app = AppScope.read(context);
-    if (p.customizationOptions.isNotEmpty && (_selectedCustomization == null || !app.setCustomization(p, _selectedCustomization))) {
+    if (p.customizationOptions.isNotEmpty && p.customizationRequired && (_selectedCustomization == null || !app.setCustomization(p, _selectedCustomization))) {
       showToast(context, 'Choose a cut size first');
       return;
     }
@@ -349,7 +349,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  OutlinedButton.icon(
+                  if (p.specialRequestEnabled) OutlinedButton.icon(
                     icon: const Ic(AppIcon.pencil, size: 17, color: AppColors.forest),
                     label: Text(_noteController.text.trim().isEmpty ? 'Add special request' : 'Edit special request', style: ts(14, w: W.bold, c: AppColors.forest)),
                     onPressed: () => _showSpecialRequest(context),

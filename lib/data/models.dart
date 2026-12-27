@@ -51,6 +51,8 @@ class Product {
     this.keywords = const [],
     this.popularity = 50,
     this.customizationOptions = const [],
+    this.customizationRequired = true,
+    this.specialRequestEnabled = true,
     this.imageUrl,
   });
 
@@ -69,6 +71,8 @@ class Product {
   final List<String> keywords;
   final int popularity;
   final List<String> customizationOptions;
+  final bool customizationRequired;
+  final bool specialRequestEnabled;
   final String? imageUrl;
 
   bool matches(String q) {
