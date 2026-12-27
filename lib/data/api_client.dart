@@ -141,8 +141,18 @@ class EemanApiClient {
   }
 
   Future<List<ApiProduct>> products() async {
-    final payload = await _request('GET', '/products');
-    return ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiProduct.fromJson(item as Map<String, dynamic>)).toList();
+    final products = <ApiProduct>[];
+    const limit = 100;
+    for (var offset = 0; ; offset += limit) {
+      final payload = await _request('GET', '/products?limit=$limit&offset=$offset');
+      final page = ((payload['data'] as List<dynamic>?) ?? const []).map((item) => ApiProduct.fromJson(item as Map<String, dynamic>)).toList();
+      products.addAll(page);
+      final pagination = payload['pagination'] as Map<String, dynamic>?;
+      final total = (pagination?['total'] as num?)?.toInt();
+      if (page.isEmpty || page.length < limit || (total != null && products.length >= total)) break;
+      if (offset >= 10000 - limit) throw const ApiException('The product catalogue is too large to load.');
+    }
+    return products;
   }
 
   Future<ApiOffalOverview> offalOverview() async {

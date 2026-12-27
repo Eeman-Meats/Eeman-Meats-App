@@ -13,6 +13,17 @@ import 'package:eeman_meats/screens/shop/offal_carousel.dart';
 import 'package:eeman_meats/screens/profile/my_orders_screen.dart';
 
 void main() {
+  setUp(() => Catalog.installRemote(Catalog.all));
+  test('empty API catalogue does not show demo products', () {
+    Catalog.installRemote(const []);
+    expect(Catalog.current, isEmpty);
+    expect(Catalog.freshPicksCurrent, isEmpty);
+  });
+  test('order statuses retain backend meaning', () {
+    expect(OrderStatus.fromApi('CONFIRMED').label, 'Confirmed');
+    expect(OrderStatus.fromApi('OUT_FOR_DELIVERY').label, 'Out for delivery');
+    expect(OrderStatus.fromApi('CANCELLED'), OrderStatus.cancelled);
+  });
   group('Cart maths', () {
     test('starts empty and calculates totals', () {
       final s = AppState()

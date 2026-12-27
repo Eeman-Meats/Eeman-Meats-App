@@ -41,7 +41,7 @@ class _SavedScreenState extends State<SavedScreen> {
               ],
             ),
             Segmented(
-              labels: ['Items · ${favs.length}', 'Baskets · ${Catalog.baskets.length}'],
+              labels: ['Items · ${favs.length}', 'Baskets'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
@@ -66,11 +66,6 @@ class _SavedScreenState extends State<SavedScreen> {
     return Column(
       key: const ValueKey('items'),
       children: [
-        Entrance(
-          delay: const Duration(milliseconds: 140),
-          child: BasketCard(basket: Catalog.baskets[0]),
-        ),
-        const SizedBox(height: 16),
         if (favs.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40),
@@ -117,19 +112,7 @@ class _SavedScreenState extends State<SavedScreen> {
   Widget _baskets(BuildContext context, AppState app) => Column(
     key: const ValueKey('baskets'),
     children: [
-      for (final (i, b) in Catalog.baskets.indexed)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Entrance(
-            delay: Entrance.step(i, stepMs: 90),
-            child: BasketCard(basket: b, dark: i == 0),
-          ),
-        ),
-      OutlineButton(
-        label: 'Create a new basket',
-        icon: AppIcon.plus,
-        onTap: () => showToast(context, 'Tip: save items, then group them into a basket'),
-      ),
+      Padding(padding: const EdgeInsets.all(24), child: Text('Saved baskets are not available yet.', style: ts(14, c: AppColors.muted))),
     ],
   );
 }

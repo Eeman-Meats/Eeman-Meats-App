@@ -19,10 +19,13 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
   int _tab = 0;
 
   @override
+  void initState() { super.initState(); WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) AppScope.read(context).refreshOrders(); }); }
+
+  @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final active = app.orders.where((order) => order.status != OrderStatus.delivered).toList();
-    final past = app.orders.where((order) => order.status == OrderStatus.delivered).toList();
+    final active = app.orders.where((order) => order.status != OrderStatus.delivered && order.status != OrderStatus.cancelled).toList();
+    final past = app.orders.where((order) => order.status == OrderStatus.delivered || order.status == OrderStatus.cancelled).toList();
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -161,7 +164,7 @@ class _ActiveOrderCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Pill('Order placed', bg: AppColors.tintLemon, fg: AppColors.ink, icon: AppIcon.package, ph: 10),
+                Pill(order.status.label, bg: AppColors.tintLemon, fg: AppColors.ink, icon: AppIcon.package, ph: 10),
               ],
             ),
             const SizedBox(height: 14),
@@ -223,7 +226,7 @@ class _PastRow extends StatelessWidget {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        'Delivered · ${money(order.total)}',
+                        '${order.status.label} · ${money(order.total)}',
                         style: ts(12, w: W.medium, c: AppColors.muted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

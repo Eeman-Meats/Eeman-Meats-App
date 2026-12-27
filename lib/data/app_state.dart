@@ -115,9 +115,9 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- profile ----
-  String name = 'Sara Amrani';
-  String email = 'sara@example.com';
-  String phone = '+1 (555) 014-2290';
+  String name = '';
+  String email = '';
+  String phone = '';
   Set<String> diet = {'Chicken', 'Mutton'};
   String get initials => name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
   String get firstName => name.trim().split(' ').first;
@@ -178,7 +178,7 @@ class AppState extends ChangeNotifier {
       Catalog.installRemote(remote.map(_fromApiProduct).toList());
       notifyListeners();
     } on ApiException {
-      // Keep local catalogue IDs until the API catalogue is available.
+      // Keep the last successfully loaded API catalogue, if any.
     }
   }
 
@@ -197,13 +197,15 @@ class AppState extends ChangeNotifier {
     return const [];
   }
 
+  Future<void> refreshOrders() => _loadApiOrders();
   Future<void> _loadApiOrders() async {
     try {
       final remote = await api.orders();
       final mapped = <Order>[];
       for (final remoteOrder in remote) {
-        final items = remoteOrder.items.map((name) => Catalog.current.firstWhere((product) => product.name.toLowerCase() == name.toLowerCase(), orElse: () => Catalog.current.first)).toList();
-        mapped.add(Order(id: remoteOrder.id, items: items, total: remoteOrder.totalPaise / 100, status: remoteOrder.status == 'DELIVERED' ? OrderStatus.delivered : OrderStatus.packing, when: 'Delivery · ${remoteOrder.deliveryDate.toLocal().toString().split(' ').first}'));
+        final items = <Product>[];
+        for (final name in remoteOrder.items) { final matches = Catalog.current.where((product) => product.name.toLowerCase() == name.toLowerCase()); if (matches.isNotEmpty) items.add(matches.first); }
+        mapped.add(Order(id: remoteOrder.id, items: items, total: remoteOrder.totalPaise / 100, status: OrderStatus.fromApi(remoteOrder.status), when: 'Delivery · ${remoteOrder.deliveryDate.toUtc().toString().split(' ').first}'));
       }
       orders
         ..clear()
@@ -271,7 +273,7 @@ class AppState extends ChangeNotifier {
         if (item.key.customizationOptions.isNotEmpty) 'customizationOption': customization(item.key),
       }];
       final result = await api.createCodOrder(addressId: currentAddress.id, items: items, note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
-      final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.packing, when: deliveryLabel);
+      final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.fromApi(result.status), when: deliveryLabel);
       lastOrder = order;
       orders.insert(0, order);
       lastPayment = 'Cash';

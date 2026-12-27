@@ -93,7 +93,12 @@ class Address {
   final String recipient, phone, line1, city, postalCode;
 }
 
-enum OrderStatus { packing, delivered }
+enum OrderStatus {
+  placed('Order placed'), confirmed('Confirmed'), packing('Packing'), readyForDelivery('Ready for delivery'), outForDelivery('Out for delivery'), delivered('Delivered'), cancelled('Cancelled');
+  const OrderStatus(this.label);
+  final String label;
+  static OrderStatus fromApi(String value) => switch (value) { 'PLACED' => placed, 'CONFIRMED' => confirmed, 'PACKING' => packing, 'READY_FOR_DELIVERY' => readyForDelivery, 'OUT_FOR_DELIVERY' => outForDelivery, 'DELIVERED' => delivered, 'CANCELLED' => cancelled, _ => placed };
+}
 
 class Order {
   const Order({required this.id, required this.items, required this.total, required this.status, required this.when});

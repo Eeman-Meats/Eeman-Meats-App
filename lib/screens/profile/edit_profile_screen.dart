@@ -47,7 +47,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     await Future<void>.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
     AppScope.read(context).updateProfile(
-      name: _name.text.trim().isEmpty ? 'Sara Amrani' : _name.text.trim(),
+      name: _name.text.trim().isEmpty ? AppScope.read(context).name : _name.text.trim(),
       email: _email.text.trim(),
       phone: _phone.text.trim(),
       diet: _diet,
