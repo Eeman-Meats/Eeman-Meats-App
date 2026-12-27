@@ -5,6 +5,7 @@ import '../../core/icons.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../data/app_state.dart';
+import '../../data/models.dart';
 import '../../widgets/common.dart';
 
 /// 11 · Profile
@@ -29,53 +30,24 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           _ProfileCard(app: app, onEdit: () => go(Routes.editProfile)),
-          Pressable(
-            scale: 0.98,
-            onTap: () => go(Routes.payments),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: AppColors.tintLime, borderRadius: BorderRadius.circular(24)),
-              child: Row(
-                children: [
-                  const IconBox(AppIcon.sparkle, bg: AppColors.lime, fg: AppColors.forest, size: 44, iconSize: 22),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Eeman Meats Plus', style: ts(15, w: W.black)),
-                        Text(
-                          'Free delivery on every order',
-                          style: ts(12, w: W.medium, c: AppColors.muted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Pill('Try free', bg: AppColors.forest, fg: AppColors.white, ph: 14, pv: 8),
-                ],
-              ),
-            ),
-          ),
           GroupCard(
             children: [
               ListRow(
                 icon: AppIcon.receipt,
                 title: 'My orders',
-                trailing: const Row(
+                trailing: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [Pill('2 active', ph: 10, pv: 4, size: 11), SizedBox(width: 8), Chevron()],
+                  children: [Pill('${app.orders.where((order) => order.status != OrderStatus.delivered && order.status != OrderStatus.cancelled).length} active', ph: 10, pv: 4, size: 11), const SizedBox(width: 8), const Chevron()],
                 ),
                 onTap: () => go(Routes.orders),
               ),
               ListRow(icon: AppIcon.pin, title: 'Addresses', trailing: const Chevron(), onTap: () => go(Routes.addresses)),
-              ListRow(icon: AppIcon.card, title: 'Payment methods', trailing: const Chevron(), onTap: () => go(Routes.payments)),
               ListRow(
                 icon: AppIcon.bell,
                 title: 'Notifications',
                 trailing: AppToggle(value: app.notif['push']!, onChanged: (v) => app.setNotif('push', v)),
                 onTap: () => go(Routes.notifications),
               ),
-              ListRow(icon: AppIcon.gift, title: 'Invite friends', trailing: const Chevron(), onTap: () => go(Routes.invite)),
               ListRow(icon: AppIcon.help, title: 'Help & support', trailing: const Chevron(), onTap: () => go(Routes.help)),
             ],
           ),
@@ -191,7 +163,7 @@ class _ProfileCard extends StatelessWidget {
                 const SizedBox(height: 18),
                 Row(
                   children: [
-                    for (final (i, s) in const [('24', 'Orders'), ('₹0', 'Saved'), ('1,240', 'Points')].indexed) ...[
+                    for (final (i, s) in [('${app.orders.length}', 'Loaded orders'), ('${app.favorites.length}', 'Saved items')].indexed) ...[
                       if (i > 0) const SizedBox(width: 10),
                       Expanded(
                         child: Container(
