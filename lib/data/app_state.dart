@@ -270,7 +270,7 @@ class AppState extends ChangeNotifier {
         'productId': _apiProductIds[item.key.name.trim().toLowerCase()] ?? item.key.id,
         'quantity': item.value,
         if (productNote(item.key).isNotEmpty) 'note': productNote(item.key),
-        if (item.key.customizationOptions.isNotEmpty) 'customizationOption': customization(item.key),
+        if (customization(item.key) != null) 'customizationOption': customization(item.key),
       }];
       final result = await api.createCodOrder(addressId: currentAddress.id, items: items, note: note, idempotencyKey: 'mobile-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 20)}');
       final order = Order(id: result.id, items: cartItems.map((e) => e.key).toList(), total: result.totalPaise / 100, status: OrderStatus.fromApi(result.status), when: deliveryLabel);
