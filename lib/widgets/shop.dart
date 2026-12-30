@@ -185,7 +185,7 @@ class ProductGrid extends StatelessWidget {
       crossAxisCount: 2,
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      mainAxisExtent: 252,
+      mainAxisExtent: 260,
     ),
     itemBuilder: (_, i) => Entrance(
       delay: Entrance.step(i, startMs: startMs, stepMs: 80),

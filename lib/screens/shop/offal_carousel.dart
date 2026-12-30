@@ -29,6 +29,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
   Timer? _advance;
   Timer? _refreshTimer;
   ApiOffalOverview? _overview;
+  final _sinceServerUpdate = Stopwatch();
   bool _refreshing = false;
   WebSocketChannel? _liveChannel;
   StreamSubscription<dynamic>? _liveSubscription;
@@ -59,6 +60,9 @@ class _OffalCarouselState extends State<OffalCarousel> {
       final overview = await app.api.offalOverview();
       if (!mounted) return;
       app.applyOffalOverview(overview);
+      _sinceServerUpdate
+        ..reset()
+        ..start();
       if (mounted) setState(() => _overview = overview);
     } catch (_) {
       // Keep the local presentation if the API is temporarily unavailable.
@@ -143,7 +147,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final instant = _overview?.serverNow ?? AppScope.of(context).now;
+    final instant = _overview == null ? AppScope.of(context).now : _overview!.serverNow.add(_sinceServerUpdate.elapsed);
     final open = _overview?.open ?? OrderRules.offalOpen(instant);
     final products = Catalog.inCategory(Category.offal);
     final liveProducts = _overview?.products ?? const <ApiOffalItem>[];
@@ -164,22 +168,28 @@ class _OffalCarouselState extends State<OffalCarousel> {
     final entries = liveProducts.where((item) => byId.containsKey(item.id)).toList();
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(26), boxShadow: AppShadows.soft),
+      decoration: BoxDecoration(color: AppColors.white, borderRadius: BorderRadius.circular(26), border: Border.all(color: const Color(0xFFF6C7C7)), boxShadow: const [BoxShadow(color: Color(0x18C72127), blurRadius: 24, offset: Offset(0, 8))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.local_fire_department_rounded, color: AppColors.brand, size: 24),
+          const _AttentionIcon(icon: Icons.local_fire_department_rounded),
           const SizedBox(width: 8),
           Expanded(child: Text('Today’s fresh offals', style: ts(18, w: W.black))),
-          const Icon(Icons.access_time_rounded, color: AppColors.leaf, size: 16),
-          const SizedBox(width: 4),
-          Text(countdown, style: ts(12, w: W.black, c: AppColors.leaf)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(color: const Color(0xFFFFE9E9), borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const _AttentionIcon(icon: Icons.access_time_filled_rounded, size: 16),
+              const SizedBox(width: 4),
+              Text(countdown, style: ts(12, w: W.black, c: const Color(0xFFBA1C25))),
+            ]),
+          ),
         ]),
         const SizedBox(height: 10),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(color: AppColors.tintLeaf, borderRadius: BorderRadius.circular(14)),
-          child: Text('Limited daily stock · Order by 9 AM for delivery today', style: ts(11, w: W.bold, c: AppColors.leafDark)),
+          decoration: BoxDecoration(color: const Color(0xFFFFE9E9), borderRadius: BorderRadius.circular(14)),
+          child: Text('Limited daily stock · Order by 9 AM for delivery today', style: ts(11, w: W.bold, c: const Color(0xFFB51D27))),
         ),
         const SizedBox(height: 12),
         if (entries.isEmpty)
@@ -197,7 +207,7 @@ class _OffalCarouselState extends State<OffalCarousel> {
                 final product = byId[live.id]!;
                 final tag = 'offal-sale-${product.id}';
                 return Material(
-                  color: AppColors.cream,
+                  color: const Color(0xFFFFF6F6),
                   borderRadius: BorderRadius.circular(18),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -209,7 +219,11 @@ class _OffalCarouselState extends State<OffalCarousel> {
                         const SizedBox(height: 4),
                         Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(11, w: W.bold, lh: 14)),
                         const SizedBox(height: 5),
-                        Text(_stockDetail(live), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10, w: W.black, c: AppColors.leafDark)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          decoration: BoxDecoration(color: live.status == 'AVAILABLE' ? const Color(0xFFBC1F2B) : const Color(0xFFF1DDDD), borderRadius: BorderRadius.circular(8)),
+                          child: Text(_stockDetail(live), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(10, w: W.black, c: live.status == 'AVAILABLE' ? AppColors.white : const Color(0xFF7A4444))),
+                        ),
                       ]),
                     )),
                   ),
@@ -227,6 +241,39 @@ class _OffalCarouselState extends State<OffalCarousel> {
     final pieces = item.remaining == 1 ? '1 piece left' : '${item.remaining} pieces left';
     final activity = item.activity.recentUnits > 0 ? ' · Selling now' : '';
     return '$pieces$activity';
+  }
+}
+
+class _AttentionIcon extends StatefulWidget {
+  const _AttentionIcon({required this.icon, this.size = 24});
+  final IconData icon;
+  final double size;
+
+  @override
+  State<_AttentionIcon> createState() => _AttentionIconState();
+}
+
+class _AttentionIconState extends State<_AttentionIcon> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 850))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(widget.icon, size: widget.size, color: const Color(0xFFCC222C));
+    if (MediaQuery.disableAnimationsOf(context)) return icon;
+    return AnimatedBuilder(
+      animation: _controller,
+      child: icon,
+      builder: (context, child) => Transform.scale(
+        scale: 0.92 + 0.14 * Curves.easeInOut.transform(_controller.value),
+        child: child,
+      ),
+    );
   }
 }
 
